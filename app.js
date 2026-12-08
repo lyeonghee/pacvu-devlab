@@ -126,6 +126,7 @@ function getActiveSharedMailerEngine() {
   const id = selectedBoxMeta?.variantKey;
   if (id === 'M004' && window.PacVuM004) return window.PacVuM004;
   if (id === 'M005' && window.PacVuM005) return window.PacVuM005;
+  if (id === 'M006' && window.PacVuM006) return window.PacVuM006;
   if (id === 'R005' && window.PacVuR005) return window.PacVuR005;
   return null;
 }

@@ -15,7 +15,7 @@
     const b=l.bounds,s=state||{};
     const visual=root.T001_internalDimensionStyle(),overall=root.T001_overallVisualStyle(l);
     const defs=root.T001_arrowMarkerDef(visual.arrowMarkerSize,'internal-dimension-arrow','userSpaceOnUse')+root.T001_overallArrowMarkerDefs(overall.arrowMarkerSize);
-    const labels=l.panels.filter(p=>!p.id.startsWith('spine')).map(p=>({name:p.label||p.id.replace(/-([LR])$/,' ($1)').replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/-/g,' '),x:(p.bounds.minX+p.bounds.maxX)/2,y:(p.bounds.minY+p.bounds.maxY)/2,panelWidth:p.bounds.width,panelHeight:p.bounds.height}));
+    const labels=l.panels.filter(p=>p.label!==false&&!p.id.startsWith('spine')).map(p=>({name:p.label||p.id.replace(/-([LR])$/,' ($1)').replace(/\b[a-z]/g,c=>c.toUpperCase()).replace(/-/g,' '),x:(p.bounds.minX+p.bounds.maxX)/2,y:(p.bounds.minY+p.bounds.maxY)/2,panelWidth:p.bounds.width,panelHeight:p.bounds.height}));
     const cfg=l.config,dimensions=l.dimensions||[{axis:'W',a:{x:0,y:cfg.D-12},b:{x:cfg.W,y:cfg.D-12}},{axis:'D',a:{x:cfg.W-14,y:0},b:{x:cfg.W-14,y:cfg.D}},{axis:'H',a:{x:cfg.W-28,y:-cfg.H},b:{x:cfg.W-28,y:0}}];
     // Structure-owned placement, styled by the existing screen Visual Contract.
     const dims='<g id="layer-dimensions">'+dimensions.map(d=>{
@@ -23,16 +23,16 @@
       return '<line x1="'+d.a.x+'" y1="'+d.a.y+'" x2="'+d.b.x+'" y2="'+d.b.y+'" stroke="#111" stroke-width="'+visual.dimensionLineStroke+'" marker-start="url(#internal-dimension-arrow)" marker-end="url(#internal-dimension-arrow)"/><text class="dim" data-screen-dimension="1" data-anchor-x="'+mx+'" data-anchor-y="'+my+'" data-offset-axis="'+(vertical?'x':'y')+'" x="'+tx+'" y="'+ty+'" text-anchor="middle" font-size="'+visual.dimensionFontSize+'"'+(vertical?' transform="rotate(-90 '+tx+' '+ty+')"':'')+'>'+root.T001_formatDimension(d.axis,cfg[d.axis])+'</text>';
     }).join('')+'</g>';
     const paths=l.cut.map((p,i)=>'<path data-source-index="'+i+'" class="cut" d="'+p.d+'"/>').join('')+l.cutLines.map(p=>`<path class="cut" data-source-line="${p.id}" d="M ${p.a.x} ${p.a.y} L ${p.b.x} ${p.b.y}"/>`).join('')+l.cutRects.map(r=>`<path class="cut" data-source-rect="${r.id}" d="${rectPath(r)}"/>`).join('');
-    const line=f=>'<line class="fold" x1="'+f.a.x+'" y1="'+f.a.y+'" x2="'+f.b.x+'" y2="'+f.b.y+'"/>';
+    const line=f=>f.d?'<path class="fold" d="'+f.d+'"/>':'<line class="fold" x1="'+f.a.x+'" y1="'+f.a.y+'" x2="'+f.b.x+'" y2="'+f.b.y+'"/>';
     const holePaths=l.holes.map(h=>'M '+(h.cx-h.r)+' '+h.cy+' a '+h.r+' '+h.r+' 0 1 0 '+2*h.r+' 0 a '+h.r+' '+h.r+' 0 1 0 '+(-2*h.r)+' 0 Z');
     const fill=l.bleed.join(' ')+' '+l.slots.map(p=>p.d).join(' ')+' '+holePaths.join(' ')+' '+l.cutRects.map(rectPath).join(' ');
     const show=(key)=>s[key]===false?'display="none"':'';
     return '<svg id="mainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="'+[b.minX-20,b.minY-20,b.width+40,b.height+40].join(' ')+'" width="100%" height="100%"><defs>'+defs+'</defs><style>.cut{fill:none;stroke:#d33;stroke-width:.25}.fold{stroke:#2196f3;stroke-width:.2;stroke-dasharray:2 1;fill:none}.bleed{fill:none;stroke:#1462ff;stroke-width:.25}.hole{fill:none;stroke:#159447;stroke-width:.25}.label,.dim{font-family:Arial;fill:#333}</style><g id="viewportGroup">'+
       '<path fill="white" fill-rule="evenodd" d="'+fill+'"/>'+ 
-      '<g id="layer-bleed" '+show('showBleed')+'>'+l.bleed.map(d=>'<path class="bleed" d="'+d+'"/>').join('')+'</g>'+ 
-      '<g id="layer-cut" '+show('showCut')+'>'+paths+'</g><g id="layer-slots" '+show('showSlots')+'>'+l.slots.map(p=>'<path class="cut" d="'+p.d+'"/>').join('')+'</g>'+ 
-      '<g id="layer-fold" '+show('showFolds')+'>'+l.fold.map(line).join('')+'</g>'+ 
-      '<g id="layer-holes" '+show('showHoles')+'>'+l.holes.map(h=>'<circle class="hole" cx="'+h.cx+'" cy="'+h.cy+'" r="'+h.r+'"/>').join('')+'</g>'+ 
+      '<g id="layer-bleed" '+show('showBleed')+'>'+l.bleed.map(d=>'<path class="bleed" d="'+d+'"/>').join('')+'</g>'+
+      '<g id="layer-cut" '+show('showCut')+'>'+paths+'</g><g id="layer-slots" '+show('showSlots')+'>'+l.slots.map(p=>'<path class="cut" d="'+p.d+'"/>').join('')+'</g>'+
+      '<g id="layer-fold" '+show('showFolds')+'>'+l.fold.map(line).join('')+'</g>'+
+      '<g id="layer-holes" '+show('showHoles')+'>'+l.holes.map(h=>'<circle class="hole" cx="'+h.cx+'" cy="'+h.cy+'" r="'+h.r+'"/>').join('')+'</g>'+
       (s.showLabels===false?'':root.T001_buildLabelLayer({labels},root.T001_masterVisualStyle(l)))+
       (s.showDims===false?'':dims+root.T001_buildOverallDimensionLayer(l,overall,true))+'</g></svg>';
   }
@@ -40,9 +40,9 @@
     const b=l.bleedBounds;
     const path=(p,style)=>'<path d="'+p.d+'" fill="none" '+style+'/>';
     return '<svg xmlns="http://www.w3.org/2000/svg" width="'+b.width+'mm" height="'+b.height+'mm" viewBox="'+[b.minX,b.minY,b.width,b.height].join(' ')+'">'+
-      '<g id="CUT" stroke="#c00" stroke-width=".25">'+l.cut.concat(l.slots,l.cutLines.map(p=>({d:`M ${p.a.x} ${p.a.y} L ${p.b.x} ${p.b.y}`})),l.cutRects.map(r=>({d:rectPath(r)}))).map(p=>path(p,'')).join('')+'</g>'+ 
-      '<g id="FOLD" fill="none" stroke="#1d6fe8" stroke-width=".25" stroke-dasharray="2 1">'+l.fold.map(f=>'<path d="M '+f.a.x+' '+f.a.y+' L '+f.b.x+' '+f.b.y+'"/>').join('')+'</g>'+ 
-      '<g id="BLEED" stroke="#04c" stroke-width=".25">'+l.bleed.map(d=>path({d},'')).join('')+'</g>'+ 
+      '<g id="CUT" stroke="#c00" stroke-width=".25">'+l.cut.concat(l.slots,l.cutLines.map(p=>({d:`M ${p.a.x} ${p.a.y} L ${p.b.x} ${p.b.y}`})),l.cutRects.map(r=>({d:rectPath(r)}))).map(p=>path(p,'')).join('')+'</g>'+
+      '<g id="FOLD" fill="none" stroke="#1d6fe8" stroke-width=".25" stroke-dasharray="2 1">'+l.fold.map(f=>'<path d="'+(f.d||('M '+f.a.x+' '+f.a.y+' L '+f.b.x+' '+f.b.y))+'"/>').join('')+'</g>'+
+      '<g id="BLEED" stroke="#04c" stroke-width=".25">'+l.bleed.map(d=>path({d},'')).join('')+'</g>'+
       '<g id="HOLE" fill="none" stroke="#159447" stroke-width=".25">'+l.holes.map(h=>'<circle cx="'+h.cx+'" cy="'+h.cy+'" r="'+h.r+'"/>').join('')+'</g></svg>';
   }
   function getContract(l){

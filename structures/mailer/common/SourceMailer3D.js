@@ -2,6 +2,7 @@
 (function(root){
   'use strict';
   function buildModel(api,input){
+    if (api.buildModel) return api.buildModel(input);
     const THREE=root.THREE,layout=api.getLayout(input),contract=api.getContract(input);
     const physical=root.PacVuPhysicalPaper3D.createContractGeometry({THREE,ClipperLib:root.ClipperLib,validator:root.PacVu3DContract,contract,thicknessByMaterial:{board:.18}});
     if(!physical.complete){physical.dispose();throw Error('Unresolved source mesh: '+api.id);}
@@ -15,7 +16,8 @@
       mesh.geometry.parameters={shapes:shape,options:{curveSegments:12}};
       mesh.name=p.id;mesh.castShadow=true;frame.add(mesh);frames.set(p.id,frame);panels.set(p.id,mesh);
     }
-    model.add(frames.get('base'));
+    for (const id of layout.rootPanelIds || ['base']) model.add(frames.get(id));
+    for (const link of layout.rigidAttachments || []) frames.get(link.parent).add(frames.get(link.child));
     for(const r of layout.relations){
       const a=new THREE.Vector3(r.axis.a.x,-r.axis.a.y,0),b=new THREE.Vector3(r.axis.b.x,-r.axis.b.y,0),axis=b.clone().sub(a).normalize();
       const p=layout.panels.find(p=>p.id===r.child),center=new THREE.Vector3((p.bounds.minX+p.bounds.maxX)/2,-(p.bounds.minY+p.bounds.maxY)/2,0);
