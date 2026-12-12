@@ -138,6 +138,25 @@
       }
     }
 
+    // RP001 uses the original renderer's dimension lines and markers.
+    if(templateId==='RP001'){
+      const scale=scaleOf(svg);
+      if(scale){
+        const factor=Math.max(.9,Math.min(1.25,responsiveScale));
+        const labelPx=scale.x<1.15?13:16;
+        svg.querySelectorAll('#layer-labels .label').forEach(label=>{
+          label.style.fontSize=labelPx*factor/scale.y+'px';
+        });
+        svg.querySelectorAll('#layer-dimensions text, #layer-overall-dimensions .overall-text').forEach(text=>{
+          text.style.fontSize=16*factor/scale.y+'px';
+          text.style.fontWeight='600';
+          text.setAttribute('dy',text.dataset.overallAxis==='vertical'?'.85em':'-.18em');
+        });
+        applied=true;
+        writer='RP001 screen text';
+      }
+    }
+
     const after=markerSnapshot(svg);
     const duplicateIds=after.ids.filter((id,index,ids)=>ids.indexOf(id)!==index);
     debug({

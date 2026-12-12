@@ -470,15 +470,15 @@
     "categoryLabel": "10 Display / RRP",
     "items": [
       {
-        "label": "RRP 기본형 / 진열형 박스",
-        "koreanName": "RRP 타입",
-        "fefcoCode": "확인 필요",
+        "label": "RP001 RRP Display Box",
+        "koreanName": "경사형 진열 박스",
+        "fefcoCode": "RP001",
         "engineKey": "rrpbox",
-        "variantKey": "default",
+        "variantKey": "RP001",
         "defaultDims": {
-          "W": 235,
-          "D": 229,
-          "H": 91
+          "W": 291,
+          "D": 246,
+          "H": 217
         }
       }
     ]
