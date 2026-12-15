@@ -126,6 +126,15 @@
       if(standardTuck && !svg.querySelector('#internal-dimension-arrow')){
         const arrow=svg.querySelector('marker#arrow');
         if(arrow){
+          // Preserve overall dimension references when the shared marker is renamed.
+          for(const end of ['start','end']){
+            const attr='marker-'+end;
+            const id='overall-arrow-'+end;
+            const target=svg.querySelector('marker#'+id)?id:'internal-dimension-arrow';
+            svg.querySelectorAll('#layer-overall-dimensions line['+attr+'="url(#arrow)"]').forEach(line=>{
+              line.setAttribute(attr,'url(#'+target+')');
+            });
+          }
           arrow.id='internal-dimension-arrow';
           arrow.setAttribute('orient','auto-start-reverse');
           svg.querySelectorAll('#layer-dimensions line').forEach(line=>{

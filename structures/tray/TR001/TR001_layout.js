@@ -247,6 +247,19 @@ function TR001_buildCutFillElement(elements, tr) {
     if (current === start.key) break;
   }
 
+  // Keep complete legacy paths byte-identical. Rounding after scaling can
+  // separate adjacent Illustrator endpoints, so recover in source units.
+  if (current !== start.key || used.size !== edges.length) {
+    const identity = { x: value => value, y: value => value };
+    const contour = PacVuTrayContourBuilder.buildSourceContour({
+      id: 'TR001 cut fill', elements, tolerance: 0.002,
+      segmentsForElement: el => TR001_sourceElementSegments(el, identity)
+    });
+    return TR001_path(contour.map((point, index) =>
+      (index === 0 ? 'M' : 'L') + TR001_n(tr.x(point.x)) + ' ' + TR001_n(tr.y(point.y))
+    ).join(' ') + ' Z');
+  }
+
   const d = points.map((point, index) =>
     (index === 0 ? 'M' : 'L') + TR001_n(point.x) + ' ' + TR001_n(point.y)
   ).join(' ') + ' Z';
