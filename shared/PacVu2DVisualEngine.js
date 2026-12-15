@@ -2,7 +2,7 @@
   'use strict';
 
   const ROUTING=Object.freeze({
-    T001:'legacy-t001',T002:'renderer',T003:'renderer',T004:'renderer',T005:'renderer',
+    T001:'legacy-t001',T011:'legacy-t001',T002:'renderer',T003:'renderer',T004:'renderer',T005:'renderer',
     M001:'legacy-t001',M002:'legacy-t001',M003:'contract',M004:'contract',M005:'contract',M006:'contract',
     B001:'renderer',B002:'renderer',
     R001:'contract',R002:'contract',R003:'contract',R004:'contract',R005:'contract',
@@ -96,9 +96,17 @@
     const reason=options?.reason||'initial-render';
     if(!svg||typeof svg.querySelector!=='function')return false;
 
-    const route=ROUTING[templateId]||'renderer';
-    const profile=root.PacVu2DVisualProfiles?.get?.(['M004','M005','M006','R005'].includes(templateId)?'M001':templateId)||null;
+    const standardTuck=/^T0(?:0[1-9]|1[01])$/.test(templateId);
+    const route=standardTuck?'legacy-t001':ROUTING[templateId]||'renderer';
+    const profileId=['M004','M005','M006','R005'].includes(templateId)?'M001':
+      standardTuck?'T001':templateId;
+    const baseProfile=root.PacVu2DVisualProfiles?.get?.(profileId)||null;
     const responsiveScale=prepareResponsiveScale(svg,reason);
+    const profile=templateId==='T011' && baseProfile
+      ? {...baseProfile,
+        internal:{...baseProfile.internal,
+          textGap:{preserveRenderer:false,horizontalOffsetPx:19,verticalOffsetPx:19}}}
+      : baseProfile;
     const before=markerSnapshot(svg);
     const count=(APPLY_COUNTS.get(svg)||0)+1;
     APPLY_COUNTS.set(svg,count);
@@ -115,15 +123,61 @@
       if(typeof root.PacVu2DVisualContract?.apply==='function')applied=root.PacVu2DVisualContract.apply(svg,runtimeProfile)===true;
     }else if(route==='legacy-t001'){
       writer='T001_applyScreenVisualStyle';
+      if(standardTuck && !svg.querySelector('#internal-dimension-arrow')){
+        const arrow=svg.querySelector('marker#arrow');
+        if(arrow){
+          arrow.id='internal-dimension-arrow';
+          arrow.setAttribute('orient','auto-start-reverse');
+          svg.querySelectorAll('#layer-dimensions line').forEach(line=>{
+            line.setAttribute('marker-start','url(#internal-dimension-arrow)');
+            line.setAttribute('marker-end','url(#internal-dimension-arrow)');
+          });
+        }
+      }
       if(typeof root.T001_applyScreenVisualStyle==='function')applied=root.T001_applyScreenVisualStyle(svg,profile)===true;
+      if(standardTuck && applied){
+        const scale=scaleOf(svg);
+        const target=root.PacVuTuck2DVisualCommon.resolveScreenStyle(profile,{}, {},svg).internal;
+        const overall=svg.querySelector('#layer-overall-dimensions');
+        overall?.querySelectorAll('line').forEach(line=>line.setAttribute('stroke-width',target.dimensionLinePx/scale.mean));
+        overall?.querySelectorAll('text').forEach(text=>text.setAttribute('font-size',target.dimensionTextPx/scale.y));
+        for(const marker of svg.querySelectorAll('#overall-arrow-start,#overall-arrow-end')){
+          if(!marker.hasAttribute('viewBox')){
+            marker.setAttribute('viewBox','0 0 '+marker.getAttribute('markerWidth')+' '+marker.getAttribute('markerHeight'));
+          }
+          marker.setAttribute('markerUnits','userSpaceOnUse');
+          marker.setAttribute('markerWidth',target.internalArrowWidthPx/scale.x);
+          marker.setAttribute('markerHeight',target.internalArrowHeightPx/scale.y);
+        }
+      }
+      if(templateId==='T011' && applied){
+        const scale=svg.querySelector('#viewportGroup').getScreenCTM()?.a;
+        if(scale>0){
+          const heightText=svg.querySelector('#layer-dimensions text[data-offset-axis="x"]');
+          if(heightText){
+            const x=heightText.getAttribute('x');
+            const y=Number(heightText.dataset.anchorY)-Math.max(0,heightText.getComputedTextLength()/2+6/scale-Number(heightText.dataset.anchorY)*.3);
+            heightText.setAttribute('y',y);
+            heightText.setAttribute('transform','rotate(-90 '+x+' '+y+')');
+          }
+          const group=svg.querySelector('#layer-overall-dimensions');
+          const lines=group?.querySelectorAll('.overall-dim');
+          group?.querySelectorAll('.overall-text').forEach((text,i)=>{
+            const line=lines[i];
+            if(text.dataset.overallAxis==='horizontal'){
+              text.setAttribute('y',Number(line.getAttribute('y1'))-9/scale);
+            }else{
+              const x=Number(line.getAttribute('x1'))+19/scale;
+              text.setAttribute('x',x);
+              text.setAttribute('transform','rotate(-90 '+x+' '+text.getAttribute('y')+')');
+            }
+          });
+        }
+      }
     }else{
       profileMarkers=applyProfileMarkerRouting(svg,profile);
       applied=profileMarkers.applied;
       if(applied)writer='renderer-style + PacVu2DVisualEngine.marker-routing';
-      if(/^T00[2-5]$/.test(templateId)&&typeof root.PacVuTuck2DVisualCommon?.applyRendererResponsive==='function'){
-        applied=root.PacVuTuck2DVisualCommon.applyRendererResponsive(svg,profile)===true||applied;
-        writer='renderer-style + PacVuTuck2DVisualCommon.applyRendererResponsive';
-      }
       if(templateId==='GA001'&&typeof root.PacVuGable2DVisualCommon?.applyScreenVisual==='function'){
         applied=root.PacVuGable2DVisualCommon.applyScreenVisual(svg,profile)===true||applied;
         writer='renderer-style + PacVuGable2DVisualCommon.applyScreenVisual';

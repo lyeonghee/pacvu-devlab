@@ -72,11 +72,21 @@ function T001_num(value) {
   return +(+value).toFixed(4);
 }
 
+// Standard side seam only. Dimensions are in mm; no minimum was specified.
+const PacVuTuckGlue = Object.freeze({
+  referenceDepth: 81,
+  referenceWidth: 25,
+  maxWidth: 25,
+  width(depth) {
+    return Math.min(this.maxWidth, depth * (this.referenceWidth / this.referenceDepth));
+  }
+});
+
 function T001_getSpec(input) {
   const W = Number(input && input.W) || 57;
   const D = Number(input && input.D) || 57;
   const H = Number(input && input.H) || 177;
-  const glueWidth = (248.948 - 178.082) * (25.4 / 72);
+  const glueWidth = PacVuTuckGlue.width(D);
 
   const source = {
     unitToMm: 25.4 / 72,

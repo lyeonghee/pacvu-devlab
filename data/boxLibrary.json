@@ -122,7 +122,8 @@
           "D": 72,
           "H": 190
         }
-      }
+      },
+      {"label":"T011 Reverse Tuck End","koreanName":"T011 역방향 맞뚜껑","fefcoCode":"T011","engineKey":"bbox11","variantKey":"T011","defaultDims":{"W":50,"D":25,"H":70}}
     ]
   },
   {

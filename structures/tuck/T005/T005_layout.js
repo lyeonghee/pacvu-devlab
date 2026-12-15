@@ -172,7 +172,7 @@ function T005_validateLayout(layout) {
     ['backWidth',g.xBackR-g.xBackL,s.W],['frontWidth',g.xFrontR-g.xSideLR,s.W],
     ['sideLeftDepth',g.xSideLR-g.xBackR,s.D],['sideRightDepth',g.xSideRR-g.xFrontR,s.D],
     ['bodyHeight',g.yBodyBottom-g.yBodyTop,s.H],['upperLidDepth',g.yBodyTop-g.yUpperFold,s.D],
-    ['lowerLidDepth',g.yLowerFold-g.yBodyBottom,s.D],['glueWidth',g.xBackL-g.xGlueL,Math.max(15,Math.min(25,s.D*.23132))],
+    ['lowerLidDepth',g.yLowerFold-g.yBodyBottom,s.D],['glueWidth',g.xBackL-g.xGlueL,PacVuTuckGlue.width(s.D)],
     ['capsuleCenterX',c.cx,(g.xBackR+g.xSideLR)/2],['capsuleCenterY',c.cy,(g.yBodyTop+g.yBodyBottom)/2],
     ['capsuleRatio',c.ratio,46/240],['bleedGlueBoundary',layout.bleedBounds.minX-(g.xBackL-3),0],['bleedRight',layout.bleedBounds.maxX-layout.dielineBounds.maxX,3],
     ['bleedHeight',layout.bleedBounds.height-layout.dielineBounds.height,6]

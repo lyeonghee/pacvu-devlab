@@ -65,7 +65,7 @@ function T005_getSpec(input) {
   const W = Number(input && input.W) || 286;
   const D = Number(input && input.D) || 90;
   const H = Number(input && input.H) || 344;
-  const glueWidth = Math.max(15, Math.min(25, D * 0.23132));
+  const glueWidth = PacVuTuckGlue.width(D);
   const source = {
     unitToMm: 25.4 / 72,
     xGlueL: 93.912, xBackL: 152.926, xBackR: 969.107,

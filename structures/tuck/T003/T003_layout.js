@@ -106,7 +106,7 @@ function T003_createGrid(W, D, H) {
   const depthScale = D / 86.5;
   const sourceMm = value => value * T003_SOURCE_UNIT_TO_MM * depthScale;
   const upperTuckRule = globalThis.PacVuUpperTuckRule.resolve('T003', D);
-  const glueWidth = Math.min(25, D * (25 / 81));
+  const glueWidth = PacVuTuckGlue.width(D);
   const topDepth = upperTuckRule.depth + D;
   return {
     xOuterL: 0, xFrontL: glueWidth, xFrontR: glueWidth + W,
@@ -205,7 +205,7 @@ function T003_validateLayout(layout) {
     ['sideLeftWidth', g.xSideLR - g.xFrontR, s.D], ['sideRightWidth', g.xSideRR - g.xBackR, s.D],
     ['bodyHeight', g.yBodyBottom - g.yBodyTop, s.H],
     ['lidTopDepth', g.yBodyTop - g.yLidFold, s.D],
-    ['glueWidth', g.glueWidth, Math.min(25, s.D * (25 / 81))],
+    ['glueWidth', g.glueWidth, PacVuTuckGlue.width(s.D)],
     ['bottomLockBend', g.yBottomBend - g.yBodyBottom, s.D * 0.5],
     ['bleedGlueBoundary', layout.bleedBounds.minX - (g.xFrontL - 3), 0], ['bleedRight', layout.bleedBounds.maxX - layout.dielineBounds.maxX, 3],
     ['bleedHeight', layout.bleedBounds.height - layout.dielineBounds.height, 6]

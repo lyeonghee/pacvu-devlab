@@ -142,13 +142,11 @@ function getCfgT001() {
 }
 
 function getT001Core() {
-  const core = window.PacVuTemplateCore && window.PacVuTemplateCore.T001;
-  if (!core) throw new Error('PacVu T001 Core is not loaded.');
-  const upperTuckState = window.PacVuUpperTuckRule?.getState?.('T001');
-  if (upperTuckState && core.upperTuckRule?.setState) {
-    core.upperTuckRule.setState('T001', upperTuckState);
-  }
-  return core;
+  // Keep preview and export on the same depth-based glue rule as local 3D.
+  return {
+    getLayout: T001_getLayout, renderSVG: T001_renderSVG,
+    buildExportSVG: T001_buildExportSVG, buildDXF: T001_buildDXF
+  };
 }
 
 function getCfgT002() {
@@ -221,6 +219,10 @@ function getCfgT009() {
     D: dimensionVal('baseD', 59),
     H: dimensionVal('panelH', 256)
   };
+}
+
+function getCfgT011() {
+  return { W: dimensionVal('baseW', 50), D: dimensionVal('baseD', 25), H: dimensionVal('panelH', 70) };
 }
 
 function getCfgT010() {
@@ -459,7 +461,7 @@ function render(forceFit = false, visualReason = 'initial-render') {
   let svgStr = '';
   const eng = selectedBoxMeta.engineKey;
   updateUpperTuckCustomizeUi();
-  if (eng !== 'gbox' && eng !== 'gbox2' && eng !== 'gbox3' && eng !== 'bbox' && eng !== 'bbox2' && eng !== 'bbox3' && eng !== 'bbox4' && eng !== 'bbox5' && eng !== 'bbox6' && eng !== 'bbox7' && eng !== 'bbox8' && eng !== 'bbox9' && eng !== 'bbox10' && eng !== 'tr001' && eng !== 'tr002' && eng !== 'tr003') updateT001DielineSizeInfo(null);
+  if (eng !== 'gbox' && eng !== 'gbox2' && eng !== 'gbox3' && eng !== 'bbox' && eng !== 'bbox2' && eng !== 'bbox3' && eng !== 'bbox4' && eng !== 'bbox5' && eng !== 'bbox6' && eng !== 'bbox7' && eng !== 'bbox8' && eng !== 'bbox9' && eng !== 'bbox11' && eng !== 'bbox10' && eng !== 'tr001' && eng !== 'tr002' && eng !== 'tr003') updateT001DielineSizeInfo(null);
 
   if (getActiveSharedMailerEngine()) {
     svgStr = getActiveSharedMailerEngine().renderSVG(getCfg(), state);
@@ -530,6 +532,10 @@ function render(forceFit = false, visualReason = 'initial-render') {
     svgStr = T009_renderSVG(c, state);
     updateT001DielineSizeInfo(T009_getLayout(c.W, c.D, c.H));
 
+  } else if (eng === 'bbox11') {
+    const c = getCfgT011(), layout = T011.layout(c);
+    svgStr = T011.render(c, state, layout);
+    updateT001DielineSizeInfo(layout);
   } else if (eng === 'bbox10') {
     const c = getCfgT010();
     svgStr = T010_renderSVG(c, state);
@@ -745,6 +751,14 @@ function fitToScreen(visualReason = 'fit') {
       const c = getCfgT009();
       const layout = T009_getLayout(c.W, c.D, c.H);
       bounds = layout.bounds;
+    } else if (eng === 'bbox11') {
+      const b = T011.layout(getCfgT011()).bleedBounds;
+      // Fit the dieline around the canvas center, reserving room for dimensions.
+      const margin = 12;
+      const clearWidth = Math.max(hr.width * .36, hr.width - 2 * 300);
+      const width = Math.max(b.width + 2 * margin, b.width * (hr.width - 80) / clearWidth);
+      bounds = { minX: b.minX - (width - b.width) / 2, minY: b.minY - margin,
+        width, height: b.height + 2 * margin };
     } else if (eng === 'bbox10') {
       const c = getCfgT010();
       bounds = T010_getLayout(c.W, c.D, c.H).bounds;
@@ -802,6 +816,14 @@ function fitToScreen(visualReason = 'fit') {
       bounds = { minX:0, minY:0, width:400, height:200 };
     }
 
+    // Reserve the same clearance on both sides to keep small cartons centered.
+    if (/^bbox(?:[2-9]|10)?$/.test(eng) && sv.querySelector('#layer-overall-dimensions')) {
+      const dims = sv.querySelector('#layer-overall-dimensions').getBBox();
+      const dx = Math.max(0, dims.x + dims.width - bounds.minX - bounds.width);
+      const dy = Math.max(0, bounds.minY - dims.y);
+      bounds = { minX: bounds.minX - dx, minY: bounds.minY - dy,
+        width: bounds.width + 2 * dx, height: bounds.height + 2 * dy };
+    }
     const pad   = 40;
     const scaleX = (hr.width  - pad*2) / bounds.width;
     const scaleY = (hr.height - pad*2) / bounds.height;
@@ -910,6 +932,7 @@ function buildExportSVG(cfg, eng) {
       : '';
   }
 
+  if (eng === 'bbox11') return T001_buildExportSVG(cfg, T011.exportLayout(cfg));
   if (eng === 'bbox10') return typeof T010_buildExportSVG === 'function' ? T010_buildExportSVG(cfg) : '';
 
   if (eng === 'rbox') {
@@ -996,6 +1019,7 @@ function buildDXF(cfg, eng) {
   if (eng === 'bbox7') return typeof T007_buildDXF === 'function' ? T007_buildDXF(cfg) : '';
   if (eng === 'bbox8') return typeof T008_buildDXF === 'function' ? T008_buildDXF(cfg) : '';
   if (eng === 'bbox9') return typeof T009_buildDXF === 'function' ? T009_buildDXF(cfg) : '';
+  if (eng === 'bbox11') return T001_buildDXF(cfg, T011.exportLayout(cfg));
   if (eng === 'bbox10') return typeof T010_buildDXF === 'function' ? T010_buildDXF(cfg) : '';
   if (eng === 'rbox') return typeof R001_buildDXF === 'function' ? R001_buildDXF(cfg) : '';
   if (eng === 'rbox2') return typeof R002_buildDXF === 'function' ? R002_buildDXF(cfg) : '';
@@ -2150,7 +2174,7 @@ function bindAll() {
   setupMobileViewerLayout();
   ensureDimensionUnitControl();
 
-  fetch('./data/boxLibrary.json?v=20261213-rp001')
+  fetch('./data/boxLibrary.json?v=t011-local')
     .then(r => r.json())
     .then(data => {
       BOX_LIBRARY = data;
@@ -2221,6 +2245,7 @@ function bindAll() {
       : eng === 'bbox8' ? getCfgT008()
       : eng === 'bbox9' ? getCfgT009()
       : eng === 'bbox10' ? getCfgT010()
+      : eng === 'bbox11' ? getCfgT011()
       : eng === 'rbox' ? getCfgR001()
       : eng === 'rbox2' ? getCfgR002()
       : eng === 'rbox3' ? getCfgR003()
@@ -2264,6 +2289,7 @@ function bindAll() {
       : eng === 'bbox8' ? getCfgT008()
       : eng === 'bbox9' ? getCfgT009()
       : eng === 'bbox10' ? getCfgT010()
+      : eng === 'bbox11' ? getCfgT011()
       : eng === 'rbox' ? getCfgR001()
       : eng === 'rbox2' ? getCfgR002()
       : eng === 'rbox3' ? getCfgR003()
@@ -2304,6 +2330,7 @@ function bindAll() {
       : eng === 'bbox8' ? getCfgT008()
       : eng === 'bbox9' ? getCfgT009()
       : eng === 'bbox10' ? getCfgT010()
+      : eng === 'bbox11' ? getCfgT011()
       : eng === 'rbox' ? getCfgR001()
       : eng === 'rbox2' ? getCfgR002()
       : eng === 'rbox3' ? getCfgR003()

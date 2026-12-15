@@ -51,7 +51,7 @@ function T002_piecewise(value, sourceStops, targetStops) {
 
 function T002_createRuleGrid(W, D, H) {
   const source = T002_SOURCE_GRID;
-  const glueWidth = Math.min(25, D * (25 / 81));
+  const glueWidth = PacVuTuckGlue.width(D);
   const upperTuckRule = globalThis.PacVuUpperTuckRule.resolve('T002', D);
   const upperFoldDepth = upperTuckRule.depth;
   const topDepth = upperFoldDepth + D;
@@ -259,7 +259,7 @@ function T002_validateRuleLayout(layout) {
   ];
   const failures = checks.filter(check => Math.abs(check[1] - check[2]) > tolerance)
     .map(check => ({ id: check[0], actual: check[1], expected: check[2] }));
-  const expectedGlueWidth = Math.min(25, spec.D * (25 / 81));
+  const expectedGlueWidth = PacVuTuckGlue.width(spec.D);
   if (Math.abs(g.glueWidth - expectedGlueWidth) > tolerance) {
     failures.push({ id: 'glueWidth', actual: g.glueWidth, expected: expectedGlueWidth });
   }

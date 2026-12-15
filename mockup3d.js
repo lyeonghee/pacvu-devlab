@@ -41,7 +41,7 @@
     const button = document.getElementById('mockup3dBtn');
     if (!button) return;
     const engineKey = getSelectedEngineKey();
-    const isReady = engineKey === 'rrpbox' || engineKey === 'mailer-source-cut' || engineKey === 'shipping-source-cut' || Boolean(mockupButtonByEngine[engineKey]);
+    const isReady = engineKey === 'bbox11' || engineKey === 'rrpbox' || engineKey === 'mailer-source-cut' || engineKey === 'shipping-source-cut' || Boolean(mockupButtonByEngine[engineKey]);
     const isPlanned = mockupPlannedEngines.has(engineKey);
     button.hidden = !(isReady || isPlanned);
     button.style.display = isReady || isPlanned ? '' : 'none';
@@ -88,6 +88,7 @@
     button.textContent = '3D MOCKUP viewer';
     button.addEventListener('click', () => {
       const engineKey = getSelectedEngineKey();
+      if (engineKey === 'bbox11') return window.PacVuT0113D.open(getCfgT011());
       if (engineKey === 'rrpbox' || engineKey === 'mailer-source-cut' || engineKey === 'shipping-source-cut') {
         if (selectedBoxMeta.variantKey === 'RP001') window.PacVuRP0013D.open(getCfg());
         else if (selectedBoxMeta.variantKey === 'M004') window.PacVuM0043D.open(getCfg());

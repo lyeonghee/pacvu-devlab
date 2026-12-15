@@ -101,14 +101,11 @@
   </div>
 
   <!-- external -->
-  <script src="https://cdn.jsdelivr.net/npm/clipper-lib@6.4.2/clipper.js"></script>
+  <script src="./vendor/clipper-6.4.2.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/svg2pdf.js@2.2.4/dist/svg2pdf.umd.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
-  <script type="module">
-    import { OrbitControls } from 'https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/controls/OrbitControls.js/+esm';
-    window.PacVuOrbitControls = OrbitControls;
-  </script>
+  <script src="./vendor/three-r160/three.min.js"></script>
+  <script src="./vendor/three-r160/OrbitControls.js"></script>
   <script src="./viewer/PacVu3DTheme.js?v=20260926-grid-opacity1"></script>
   <script src="./viewer/PacVu3DViewer.js?v=20260927-download1"></script>
   <script src="./viewer/PacVuWhitePaperboard.js?v=20260926-v1"></script>
@@ -118,7 +115,7 @@
   <script src="./shared/PacVu2DVisualProfiles.js?v=20260802-tray-internal-gap1"></script>
   <script src="./shared/PacVu2DVisualContract.js?v=20260802-r001-responsive1"></script>
   <script src="./structures/shipping/common/Shipping2DVisualCommon.js?v=20260802-r001-profile1"></script>
-  <script src="./shared/PacVu2DVisualEngine.js?v=20261213-rp001"></script>
+  <script src="./shared/PacVu2DVisualEngine.js?v=tuck-screen-3"></script>
   <script src="./shared/PacVuShippingCommon.js"></script>
   <script src="./export/PacVuExportHeader.js"></script>
 
@@ -142,10 +139,10 @@
   <script src="./structures/mailer/M003/M003_3d_test.js?v=20261018-paper7"></script>
 
   <!-- T001: B-Type Tuck current working template -->
-  <script src="./structures/tuck/T001/T001_spec.js?v=20261002-source-alignment"></script>
+  <script src="./structures/tuck/T001/T001_spec.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T001/T001_layout.js?v=20261002-source-alignment"></script>
   <script src="./structures/tuck/common/Tuck2DVisualCommon.js?v=20260809-upper-tuck-master2"></script>
-  <script src="./structures/tuck/T001/T001_renderer.js?v=20260927-t001-t005-c001-update1"></script>
+  <script src="./structures/tuck/T001/T001_renderer.js?v=tuck-export-1"></script>
   <script src="./vendor/pacvu-template-core/t001-core.js?v=20261002-source-alignment"></script>
   <script src="./viewer/PacVuPhysicalPaper3D.js?v=20261115-internal-pad-1"></script>
   <script src="./viewer/PacVu3DContract.js"></script>
@@ -173,25 +170,25 @@
 
   <!-- T002: B-Type Bottle Box -->
   <script src="./structures/tuck/T002/T002_spec.js?v=20260927-t001-t005-c001-update1"></script>
-  <script src="./structures/tuck/T002/T002_layout.js?v=20260927-t001-t005-c001-update1"></script>
+  <script src="./structures/tuck/T002/T002_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T002/T002_renderer.js?v=20260927-t001-t005-c001-update1"></script>
   <script src="./structures/tuck/T002/T002_3d.js?v=20261019-shelf-prefold"></script>
 
   <!-- T003: B-Type Bottle Box / left -->
-  <script src="./structures/tuck/T003/T003_spec.js?v=20260927-t001-t005-c001-update1"></script>
-  <script src="./structures/tuck/T003/T003_layout.js?v=20260927-t001-t005-c001-update1"></script>
+  <script src="./structures/tuck/T003/T003_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T003/T003_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T003/T003_renderer.js?v=20260927-t001-t005-c001-update1"></script>
   <script src="./structures/tuck/T003/T003_3d.js?v=20261019-material-restored"></script>
 
   <!-- T004: B-Type Tuck Box -->
-  <script src="./structures/tuck/T004/T004_spec.js?v=20260927-t001-t005-c001-update1"></script>
-  <script src="./structures/tuck/T004/T004_layout.js?v=20260927-t001-t005-c001-update1"></script>
+  <script src="./structures/tuck/T004/T004_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T004/T004_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T004/T004_renderer.js?v=20260927-t001-t005-c001-update1"></script>
   <script src="./structures/tuck/T004/T004_3d.js?v=20261019-physical-paper"></script>
 
   <!-- T005: B-Type Tuck Box -->
-  <script src="./structures/tuck/T005/T005_spec.js?v=20260927-t001-t005-c001-update1"></script>
-  <script src="./structures/tuck/T005/T005_layout.js?v=20260928-t005-tear-state1"></script>
+  <script src="./structures/tuck/T005/T005_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T005/T005_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T005/T005_renderer.js?v=20260928-t005-tear-state2"></script>
   <script src="./structures/tuck/T005/T005_3d.js?v=20261019-physical-paper"></script>
 
@@ -204,25 +201,26 @@
   <!-- T007: Tissue Dispensing Tuck Box -->
   <script src="./structures/tuck/T007/T007_source.js?v=20260927-t006-t010-registry1"></script>
   <script src="./structures/tuck/T007/T007_spec.js?v=20260927-t006-t010-registry1"></script>
-  <script src="./structures/tuck/T007/T007_layout.js?v=20260927-t006-t010-registry1"></script>
+  <script src="./structures/tuck/T007/T007_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T007/T007_renderer.js?v=20260927-t006-t010-registry1"></script>
   <script src="./structures/tuck/T007/T007_3d.js?v=20261019-t007-paper-controls"></script>
   <!-- T008: Rabbit Ear Tuck Box -->
-  <script src="./structures/tuck/T008/T008_spec.js?v=20260927-t006-t010-registry1"></script>
-  <script src="./structures/tuck/T008/T008_layout.js?v=20260927-t006-t010-registry1"></script>
+  <script src="./structures/tuck/T008/T008_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T008/T008_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T008/T008_renderer.js?v=20260927-t006-t010-registry1"></script>
   <script src="./structures/tuck/T008/T008_3d.js?v=20261019-t008-paper-controls"></script>
 
   <!-- T009: Equal Bottom Rabbit Ear Tuck Box -->
-  <script src="./structures/tuck/T009/T009_spec.js?v=20260927-t006-t010-registry1"></script>
-  <script src="./structures/tuck/T009/T009_layout.js?v=20260927-t006-t010-registry1"></script>
+  <script src="./structures/tuck/T009/T009_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T009/T009_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T009/T009_renderer.js?v=20260927-t006-t010-registry1"></script>
   <script src="./structures/tuck/T009/T009_3d.js?v=20261019-t009-paper-controls"></script>
 
+  <script src="./structures/tuck/T011/T011.js?v=tuck-export-1"></script>
   <!-- T010: Slot Lock Auto-Lock Tuck Box -->
   <script src="./structures/tuck/T010/T010_source.js?v=20260927-t006-t010-registry1"></script>
-  <script src="./structures/tuck/T010/T010_spec.js?v=20260927-t006-t010-registry1"></script>
-  <script src="./structures/tuck/T010/T010_layout.js?v=20260927-t006-t010-registry1"></script>
+  <script src="./structures/tuck/T010/T010_spec.js?v=tuck-glue-1"></script>
+  <script src="./structures/tuck/T010/T010_layout.js?v=tuck-glue-1"></script>
   <script src="./structures/tuck/T010/T010_renderer.js?v=20260927-t006-t010-registry1"></script>
   <script src="./structures/tuck/T010/T010_3d.js?v=20261019-t010-paper-controls"></script>
 
@@ -328,8 +326,9 @@
   <script src="./export/dxfExport.js"></script>
 
   <!-- app (entry point) -->
-<script src="./app.js?v=20261213-rp001"></script>
-  <script src="./mockup3d.js?v=20261213-rp001"></script>
+<script src="./app.js?v=tuck-export-1"></script>
+  <script src="./structures/tuck/T011/T011_3d.js"></script>
+<script src="./mockup3d.js?v=t011"></script>
   <script src="./shared/PacVu2DWatermarkOverlay.js?v=20260802-m001-screen2"></script>
 </body>
 </html>

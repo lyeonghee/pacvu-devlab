@@ -26,7 +26,7 @@ function T003_getSpec(input) {
     transform: Object.freeze({ a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 }),
     rules: Object.freeze({
       generationOrder: Object.freeze(['cutPath', 'foldLine', 'bleedPath']),
-      glueWidth: Math.min(25, D * (25 / 81)),
+      glueWidth: PacVuTuckGlue.width(D),
       bottomLockBend: D * 0.5,
       bleedOffset: 3,
       neckHolePanel: 'Inner',

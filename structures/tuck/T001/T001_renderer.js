@@ -167,9 +167,9 @@ function T001_applyScreenVisualStyle(svg, profile) {
   svg.querySelectorAll('#layer-dimensions line').forEach(function(line) {
     line.setAttribute('stroke-width', T001_num(target.dimensionLinePx / Math.sqrt(scaleX * scaleY)));
   });
-  svg.querySelectorAll('#layer-dimensions text[data-screen-dimension]').forEach(function(text) {
+  svg.querySelectorAll(profile?.templateId === 'T001' ? '#layer-dimensions text' : '#layer-dimensions text[data-screen-dimension]').forEach(function(text) {
     text.setAttribute('font-size', T001_num(target.dimensionTextPx / scaleY));
-    if (target.preserveRendererPosition) return;
+    if (target.preserveRendererPosition || !text.hasAttribute('data-screen-dimension')) return;
     const baseX = Number(text.getAttribute('data-anchor-x'));
     const baseY = Number(text.getAttribute('data-anchor-y'));
     const axis = text.getAttribute('data-offset-axis');
@@ -321,7 +321,7 @@ function T001_buildOverallDimensionLayer(layout, style, useDedicatedMarkers) {
   const bounds = layout.bleedBounds || dieline;
   const s = visual.uiScale || 1;
   const arrowY = bounds.minY - 12 * s;
-  const arrowX = bounds.maxX + 12 * s;
+  const arrowX = Math.max(bounds.maxX, dieline?.maxX ?? bounds.maxX) + 12 * s;
   const widthLabel = T001_formatLength(bounds.width);
   const heightLabel = T001_formatLength(bounds.height);
   const guideHalf = 5 * s;
@@ -378,8 +378,7 @@ function T001_renderSVG(cfg, appState) {
   return svg;
 }
 
-function T001_buildExportSVG(cfg) {
-  const layout = T001_getLayout(cfg.W, cfg.D, cfg.H);
+function T001_buildExportSVG(cfg, layout = T001_getLayout(cfg.W, cfg.D, cfg.H)) {
   const renderBounds = layout.renderBounds || layout.bounds;
   const pad = 5;
   const vbX = renderBounds.minX - pad;
@@ -396,8 +395,7 @@ function T001_buildExportSVG(cfg) {
   return out;
 }
 
-function T001_buildDXF(cfg) {
-  const layout = T001_getLayout(cfg.W, cfg.D, cfg.H);
+function T001_buildDXF(cfg, layout = T001_getLayout(cfg.W, cfg.D, cfg.H)) {
   const rows = [
     '0', 'SECTION', '2', 'HEADER',
     '9', '$ACADVER', '1', 'AC1009',

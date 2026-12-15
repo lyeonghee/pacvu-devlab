@@ -95,7 +95,7 @@ function T004_piecewise(value, source, target) {
 
 function T004_createGrid(W,D,H) {
   const s=T004_SOURCE_GRID;
-  const glueWidth=Math.min(25,D*(25/81));
+  const glueWidth=PacVuTuckGlue.width(D);
   const upperTuckRule=globalThis.PacVuUpperTuckRule.resolve('T004',D);
   const tuckDepth=upperTuckRule.depth;
   const topDepth=D;
@@ -153,7 +153,7 @@ function T004_validateLayout(layout) {
     ['frontWidth',g.xFrontR-g.xFrontL,s.W],['backWidth',g.xBackR-g.xSideLR,s.W],
     ['sideLeftDepth',g.xSideLR-g.xFrontR,s.D],['sideRightDepth',g.xSideRR-g.xBackR,s.D],
     ['bodyHeight',g.yBodyBottom-g.yBodyTop,s.H],['lidTopDepth',g.yBodyTop-g.yLidFold,s.D],
-    ['glueWidth',g.glueWidth,Math.min(25,s.D*(25/81))],
+    ['glueWidth',g.glueWidth,PacVuTuckGlue.width(s.D)],
     ['bottomLockBend',g.yBottomBend-g.yBodyBottom,s.D*0.5],
     ['bleedGlueBoundary',layout.bleedBounds.minX-(g.xFrontL-3),0],['bleedRight',layout.bleedBounds.maxX-layout.dielineBounds.maxX,3],
     ['bleedHeight',layout.bleedBounds.height-layout.dielineBounds.height,6]
