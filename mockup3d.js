@@ -95,6 +95,10 @@
         else if (selectedBoxMeta.variantKey === 'R005') window.PacVuR0053D.open(getCfg());
         return;
       }
+      if (engineKey === 'rbox' && window.PacVuCMEStudio && window.PacVuR001CME) {
+        window.PacVuCMEStudio.open(window.PacVuR001CME, getCfgR001());
+        return;
+      }
       const targetId = mockupButtonByEngine[engineKey];
       const targetButton = targetId && document.getElementById(targetId);
 
