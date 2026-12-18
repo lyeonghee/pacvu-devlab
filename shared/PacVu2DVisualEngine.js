@@ -92,7 +92,7 @@
   // Screen-only annotations. Use each text's local Y scale, including rotated dimensions.
   const annotationFont = 'ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace';
   const annotationPx = 11;
-  function applyAnnotationType(svg) {
+  function applyAnnotationType(svg, templateId) {
     const texts = svg.querySelectorAll('g[id$="-labels"] text, g[id$="-dimensions"] text');
     const scales = Array.from(texts, text => {
       const matrix = text.getScreenCTM();
@@ -102,6 +102,16 @@
       if (!(scales[index] > 0)) return;
       text.style.fontFamily = annotationFont;
       text.style.fontSize = (annotationPx / scales[index]) + 'px';
+      if (text.dataset.offsetAxis === 'x') {
+        text.style.fontWeight = '400';
+        text.style.textRendering = 'geometricPrecision';
+        // Keep R001 height on the clear side of the line, away from sideL.
+        if (templateId === 'R001' && Number.isFinite(+text.dataset.lineX)) {
+          const x = +text.dataset.lineX - 7 / scales[index];
+          text.setAttribute('x', x);
+          text.setAttribute('transform', `rotate(-90 ${x} ${text.getAttribute('y')})`);
+        }
+      }
     });
   }
 
@@ -154,7 +164,7 @@
       }
     }
 
-    applyAnnotationType(svg);
+    applyAnnotationType(svg, templateId);
     const after=markerSnapshot(svg);
     const duplicateIds=after.ids.filter((id,index,ids)=>ids.indexOf(id)!==index);
     debug({
