@@ -2,7 +2,7 @@
   'use strict';
 
   const ROUTING=Object.freeze({
-    T001:'legacy-t001',T002:'renderer',T003:'renderer',T004:'renderer',T005:'renderer',
+    T001:'legacy-t001',T009:'legacy-t001',T002:'renderer',T003:'renderer',T004:'renderer',T005:'renderer',
     M001:'legacy-t001',M002:'legacy-t001',M003:'contract',M004:'contract',M005:'contract',M006:'contract',
     B001:'renderer',B002:'renderer',
     R001:'contract',R002:'contract',R003:'contract',R004:'contract',R005:'contract',
@@ -10,7 +10,7 @@
     TR001:'renderer',TR002:'renderer',TR003:'renderer',C001:'contract'
   });
   const ENGINE_TEMPLATE=Object.freeze({
-    bbox:'T001',bbox2:'T002',bbox3:'T003',bbox4:'T004',bbox5:'T005',
+    bbox:'T001',bbox9:'T009',bbox2:'T002',bbox3:'T003',bbox4:'T004',bbox5:'T005',
     gbox:'M001',gbox2:'M002',gbox3:'M003',
     b001:'B001',b002:'B002',rbox:'R001',rbox2:'R002',rbox3:'R003',rbox4:'R004',
     gable1:'GA001',sSeries:'S001',tr001:'TR001',tr002:'TR002',tr003:'TR003',c001:'C001'
@@ -97,7 +97,7 @@
     if(!svg||typeof svg.querySelector!=='function')return false;
 
     const route=ROUTING[templateId]||'renderer';
-    const profile=root.PacVu2DVisualProfiles?.get?.(['M004','M005','M006','R005'].includes(templateId)?'M001':templateId)||null;
+    const profile=root.PacVu2DVisualProfiles?.get?.(templateId==='T009'?'T001':['M004','M005','M006','R005'].includes(templateId)?'M001':templateId)||null;
     const responsiveScale=prepareResponsiveScale(svg,reason);
     const before=markerSnapshot(svg);
     const count=(APPLY_COUNTS.get(svg)||0)+1;
