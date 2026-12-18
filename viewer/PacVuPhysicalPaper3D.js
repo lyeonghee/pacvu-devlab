@@ -1099,7 +1099,7 @@
   // Explicit, opt-in adapter for existing assembly owners. SVG/2D, angular
   // schedules and the scene hierarchy remain owned by the template. All
   // thickness values exposed by this adapter are real millimetres.
-  function createAssemblyAdapter({THREE,renderer,model,mailerPocket=false,maxBoardMm=.8,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
+  function createAssemblyAdapter({THREE,renderer,model,boardId=null,mailerPocket=false,maxBoardMm=.8,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
     const scale=model.scale.x;
     if(!(scale>0)||Math.abs(model.scale.y-scale)>1e-8||Math.abs(model.scale.z-scale)>1e-8)throw new Error('Physical assembly requires uniform source units');
     const saved=new Map(),pieces=new Map(),definitions=[];
@@ -1277,6 +1277,25 @@
       const half=thicknessMm*Math.abs(normal(mesh).dot(axis))/2;
       return {min:Math.min(...projections)-half,max:Math.max(...projections)+half};
     }
+    // Only translate the preview pieces. The source contours and axes stay fixed.
+    function seatBoard(progress){
+      if(!boardId||thicknessMm<=.8)return;
+      const axis=(x,y,z)=>new THREE.Vector3(x,y,z).transformDirection(model.matrixWorld);
+      const up=axis(0,0,1),rear=axis(0,1,0);
+      const phase=(a,b)=>{const u=Math.max(0,Math.min(1,(progress-a)/(b-a)));return u*u*(3-2*u);};
+      function separate(moving,fixed,dir,weight=1,group=moving){
+        if(!weight)return;
+        const edges=ids=>ids.map(id=>closureBounds(id,dir)).filter(Boolean);
+        const gap=Math.max(...edges(fixed).map(b=>b.max))-Math.min(...edges(moving).map(b=>b.min));
+        if(gap>0)for(const id of group)moveWorld(panels.get(id),dir.clone().multiplyScalar(Math.min(gap,thicknessMm*2)*weight));
+      }
+      if(boardId==='M002'){
+        const wings=['lidSideFlapLeft','lidSideFlapRight','lidDustFlapLeft','lidDustFlapRight'];
+        separate(['lid'],['front'],up,phase(.84,.90),['lid','lidFront',...wings]);
+        separate(wings,['front'],rear,phase(.97,1));
+      }
+      // End of board clearance rules.
+    }
     function seatClosures(progress){
       for(const relation of closureClearances){
         const hinge=hinges.find(h=>h.childMesh.name===relation.lid);
@@ -1305,7 +1324,7 @@
         for(const [brand,z]of originalBrands)brand.position.z=z-(localThickness-sourceThickness)/2;
         model.updateMatrixWorld(true);const pinned=seatInsertions();
         diagnostics=[];seatClosures(progress);const closureDiagnostics=diagnostics;
-        seatLayers(pinned);if(mailerPocket&&thicknessMm>.8)seatMailerPocket(progress);diagnostics.push(...closureDiagnostics);
+        seatLayers(pinned);if(mailerPocket&&thicknessMm>.8)seatMailerPocket(progress);seatBoard(progress);diagnostics.push(...closureDiagnostics);
       },afterRebuild(){
         for(const bond of bonds){if(!bond.bondedTarget)continue;bond.bondedTarget.geometry=bond.target.geometry;
           if(!bond.bondedTarget.visible)continue;
