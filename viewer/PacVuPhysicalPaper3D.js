@@ -224,7 +224,7 @@
     // Opt-in material boolean for assembly adapters. The legacy T001 path is
     // unchanged. Difference before triangulation handles through holes AND
     // slots touching an outside edge; clipping holes independently does not.
-    function materialRegions(definition, boundary) {
+    function materialRegions(definition, boundary, trims=[]) {
       const lib=global.ClipperLib,S=1e5;
       if(!lib)throw new Error('Physical paper void preservation requires ClipperLib');
       const path=points=>points.map(p=>({X:Math.round(p.x*S),Y:Math.round(p.y*S)}));
@@ -232,6 +232,12 @@
       const op=new lib.Clipper(),difference=new lib.Paths();
       op.AddPath(positive(definition.polygon),lib.PolyType.ptSubject,true);
       for(const hole of definition.holes||[])op.AddPath(positive(hole),lib.PolyType.ptClip,true);
+      // Internal hinges cut a finite bend strip, never an infinite half-plane.
+      if(definition.localCreaseTrim)for(const trim of trims){
+        const {a,b}=trim.crease.relation.axis,v=trim.crease.sourceV,d=trim.distance;
+        if(d<=1e-7)continue;
+        op.AddPath(positive([{x:a.x+v.x*d,y:a.y+v.y*d},{x:b.x+v.x*d,y:b.y+v.y*d},{x:b.x-v.x*d,y:b.y-v.y*d},{x:a.x-v.x*d,y:a.y-v.y*d}]),lib.PolyType.ptClip,true);
+      }
       op.Execute(lib.ClipType.ctDifference,difference,lib.PolyFillType.pftNonZero,lib.PolyFillType.pftNonZero);
       const clip=new lib.Clipper(),tree=new lib.PolyTree();
       clip.AddPaths(difference,lib.PolyType.ptSubject,true);clip.AddPath(positive(boundary),lib.PolyType.ptClip,true);
@@ -241,7 +247,7 @@
       visit(tree);return result;
     }
     function voidPanelGeometry(id,boundary,trims){
-      const definition=contract.panels.find(p=>p.id===id),regions=materialRegions(definition,boundary);
+      const definition=contract.panels.find(p=>p.id===id),regions=materialRegions(definition,boundary,trims);
       for(const patch of definition.patches||[]){
         let clipped=patch.slice();trims.forEach(t=>{clipped=clipCrease(clipped,t.crease,t.child,t.distance);});
         if(clipped.length>=3)regions.push(...materialRegions({polygon:patch,holes:[]},clipped));
@@ -251,7 +257,7 @@
       const geometry=new THREE.ExtrudeGeometry(shapes,{depth:paperThickness,bevelEnabled:false,curveSegments:1});
       const original=pieces.get(id).flatCenter;
       geometry.translate(-original.x-center.x,center.y-original.y,-paperThickness/2);
-      global.PacVu3DViewer.assignBoardFaceMaterials(geometry,paperThickness,'interior');
+      global.PacVu3DViewer.assignBoardFaceMaterials(geometry,paperThickness,definition.exteriorUp?'exterior':'interior');
       // A manufactured fold has bend surfaces, not a second dark cut wall
       // underneath the bend. Keep real slot/outer boundary walls untouched.
       const positions=geometry.attributes.position,indices=[],groups=[];
@@ -514,7 +520,7 @@
       contract.panels.forEach(definition => {
         let polygon = definition.polygon.slice();
         trims.get(definition.id).forEach(trim => {
-          polygon = clipCrease(polygon, trim.crease, trim.child, trim.distance);
+          if(!definition.localCreaseTrim)polygon = clipCrease(polygon, trim.crease, trim.child, trim.distance);
         });
         if (polygon.length < 3) throw new Error('Physical paper: crease trim removed ' + definition.id);
         polygons.set(definition.id, polygon);
@@ -1083,7 +1089,7 @@
   // Explicit, opt-in adapter for existing assembly owners. SVG/2D, angular
   // schedules and the scene hierarchy remain owned by the template. All
   // thickness values exposed by this adapter are real millimetres.
-  function createAssemblyAdapter({THREE,renderer,model,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,sourceThickness=.18}){
+  function createAssemblyAdapter({THREE,renderer,model,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
     const scale=model.scale.x;
     if(!(scale>0)||Math.abs(model.scale.y-scale)>1e-8||Math.abs(model.scale.z-scale)>1e-8)throw new Error('Physical assembly requires uniform source units');
     const saved=new Map(),pieces=new Map(),definitions=[];
@@ -1105,7 +1111,7 @@
       polygon.forEach((p,i)=>{const q=polygon[(i+1)%polygon.length],cross=p.x*q.y-q.x*p.y;area2+=cross;cx+=(p.x+q.x)*cross;cy+=(p.y+q.y)*cross;});
       if(Math.abs(area2)<1e-8)throw new Error('Physical assembly: zero-area panel '+id);
       const directionCenter=new THREE.Vector3(cx/(3*area2),-cy/(3*area2),0);
-      definitions.push({id,polygon,holes});pieces.set(id,{mesh,flatCenter:new THREE.Vector3(),directionCenter});
+      definitions.push({id,polygon,holes,localCreaseTrim:localCreasePanels.includes(id),exteriorUp:mesh.userData.pacvuExteriorUp===true});pieces.set(id,{mesh,flatCenter:new THREE.Vector3(),directionCenter});
       saved.set(mesh,{geometry:mesh.geometry,position:mesh.position.clone()});
     }
     for(const b of bonds)if(b.bondedTarget)saved.set(b.bondedTarget,{geometry:b.bondedTarget.geometry,position:b.bondedTarget.position.clone()});

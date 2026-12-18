@@ -190,6 +190,19 @@
           "D": 210,
           "H": 100
         }
+      },
+      {
+        "label": "G-style Mailer Box 6 + Pad",
+        "koreanName": "M006 락 메일러 + 속패드",
+        "fefcoCode": "0427",
+        "engineKey": "mailer-source-cut",
+        "sizeMode": "parametric",
+        "variantKey": "M006",
+        "defaultDims": {
+          "W": 226,
+          "D": 133,
+          "H": 57
+        }
       }
     ]
   },

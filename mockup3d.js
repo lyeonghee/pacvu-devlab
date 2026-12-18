@@ -91,6 +91,7 @@
       if (engineKey === 'mailer-source-cut' || engineKey === 'shipping-source-cut') {
         if (selectedBoxMeta.variantKey === 'M004') window.PacVuM0043D.open(getCfg());
         else if (selectedBoxMeta.variantKey === 'M005') window.PacVuM0053D.open(getCfg());
+        else if (selectedBoxMeta.variantKey === 'M006') window.PacVuM0063D.open(getCfg());
         else if (selectedBoxMeta.variantKey === 'R005') window.PacVuR0053D.open(getCfg());
         return;
       }
