@@ -1283,11 +1283,11 @@
       const axis=(x,y,z)=>new THREE.Vector3(x,y,z).transformDirection(model.matrixWorld);
       const up=axis(0,0,1),rear=axis(0,1,0);
       const phase=(a,b)=>{const u=Math.max(0,Math.min(1,(progress-a)/(b-a)));return u*u*(3-2*u);};
-      function separate(moving,fixed,dir,weight=1,group=moving){
+      function separate(moving,fixed,dir,weight=1,group=moving,limit=thicknessMm*2){
         if(!weight)return;
         const edges=ids=>ids.map(id=>closureBounds(id,dir)).filter(Boolean);
         const gap=Math.max(...edges(fixed).map(b=>b.max))-Math.min(...edges(moving).map(b=>b.min));
-        if(gap>0)for(const id of group)moveWorld(panels.get(id),dir.clone().multiplyScalar(Math.min(gap,thicknessMm*2)*weight));
+        if(gap>0)for(const id of group)moveWorld(panels.get(id),dir.clone().multiplyScalar(Math.min(gap,limit)*weight));
       }
       if(boardId==='M002'){
         const wings=['lidSideFlapLeft','lidSideFlapRight','lidDustFlapLeft','lidDustFlapRight'];
@@ -1300,6 +1300,15 @@
           separate(['f-7-inner-fold-'+end],['front'],up,phase(.78,.88));
         }
         separate(['lid'],['f-7-inner-fold-L','f-7-inner-fold-R','A-Glue-out-L','A-Glue-out-R'],up,phase(.84,.88),['lid','lidSideFlapLeft','lidSideFlapRight','dustFront']);
+      }
+      if(boardId==='M004'||boardId==='M005'){
+        // Their lid side returns reach the floor before the front flap closes.
+        const wings=['lid-side-L','lid-side-R'],dust=['lid-dust-L','lid-dust-R'];
+        const lid=['lid','lid-front',...wings,...dust];
+        separate(wings,['base'],up,phase(.80,.90),lid,Math.max(8,thicknessMm*2));
+        separate(['lid'],['front','spine-L','spine-R'],up,phase(.85,.90),lid);
+        separate(['lid-front'],['front'],axis(0,-1,0),phase(.96,1));
+        separate(dust,['front'],rear,phase(.96,1));
       }
       // End of board clearance rules.
     }
