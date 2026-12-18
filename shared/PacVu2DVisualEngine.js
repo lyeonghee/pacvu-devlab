@@ -89,6 +89,22 @@
     const created=Number(start.created)+Number(end.created);
     return {applied:lines.length>0,created,reused:2-created,lineCount:lines.length};
   }
+  // Screen-only annotations. Use each text's local Y scale, including rotated dimensions.
+  const annotationFont = 'ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", Menlo, monospace';
+  const annotationPx = 11;
+  function applyAnnotationType(svg) {
+    const texts = svg.querySelectorAll('g[id$="-labels"] text, g[id$="-dimensions"] text');
+    const scales = Array.from(texts, text => {
+      const matrix = text.getScreenCTM();
+      return matrix && Math.hypot(matrix.c, matrix.d);
+    });
+    texts.forEach((text, index) => {
+      if (!(scales[index] > 0)) return;
+      text.style.fontFamily = annotationFont;
+      text.style.fontSize = (annotationPx / scales[index]) + 'px';
+    });
+  }
+
   function apply(options){
     const requestedId=String(options?.templateId||'').toUpperCase();
     const templateId=ROUTING[requestedId]?requestedId:(ENGINE_TEMPLATE[options?.engineKey]||requestedId);
@@ -138,6 +154,7 @@
       }
     }
 
+    applyAnnotationType(svg);
     const after=markerSnapshot(svg);
     const duplicateIds=after.ids.filter((id,index,ids)=>ids.indexOf(id)!==index);
     debug({
