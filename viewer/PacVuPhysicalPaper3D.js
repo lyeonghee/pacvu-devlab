@@ -1319,6 +1319,16 @@
         separate(['lid'],['front','spine-L','spine-R','pad.pad-top'],up,phase(.90,.96),lid);
 
       }
+      if(boardId==='R005'){
+        // Local sheet +Z points into the carton even through its final stand.
+        const short=['top-sideL','bottom-sideL','top-sideR','bottom-sideR'];
+        separate(short,['base'],up,phase(.28,.33));
+        separate(['top-sideR','bottom-sideR'],['glue'],axis(-1,0,0),phase(.30,.39));
+        separate(['top-back','bottom-back'],['base'],up,phase(.60,.66));
+        separate(['bottom-back'],['sideL','sideR'],axis(0,-1,0),phase(.60,.66));
+        separate(['bottom-sideL','bottom-sideR'],['bottom-back'],rear,phase(.60,.66));
+        separate(['bottom-base'],['bottom-back'],axis(0,-1,0),phase(.86,.92));
+      }
       // End of board clearance rules.
     }
     function seatClosures(progress){
