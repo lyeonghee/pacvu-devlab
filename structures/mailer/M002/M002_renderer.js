@@ -281,7 +281,7 @@ function M002_renderSVG(cfg, state) {
   svg += '<defs>' + internalArrowDef + overallDefs + M002_styleBlock() + M002_watermarkDef(visual) + '</defs>\n';
   svg += '<rect x="' + M002_num(vbX) + '" y="' + M002_num(vbY) + '" width="' + M002_num(vbW) + '" height="' + M002_num(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '<g id="viewportGroup">\n';
-  svg += '<g id="layer-panel-fill"><path class="panel" d="' + layout.cutPath + '"/></g>\n';
+  svg += '<g id="layer-panel-fill"><path class="panel" d="' + (layout.previewFillPath || layout.cutPath) + '"/></g>\n';
   if (!state || state.showBleed) {
     svg += '<g id="layer-bleed"><path class="bleed" d="' + layout.bleedPath + '"/></g>\n';
   }

@@ -34,13 +34,9 @@ function R003_renderSVG(cfg, appState) {
 
   svg += '  <rect x="' + N(vbX) + '" y="' + N(vbY) + '" width="' + N(vbW) + '" height="' + N(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '  <g id="viewportGroup">\n';
-  svg += '    <g id="layer-panel-fill">\n';
-  layout.panelFillPathsMm.forEach(function(d) {
-    svg += '      <path class="panel" d="' + d + '"/>\n';
-  });
-  svg += '    </g>\n';
-  svg += '    <g id="layer-glue"><path class="glue" d="' + layout.glueFillPathDMm + '"/></g>\n';
-  svg += '    <g id="layer-bleed"><path class="bleed" d="' + layout.bleedPathDMm + '"/></g>\n';
+  svg += '    <g id="layer-panel-fill"><path class="panel" d="' + (layout.previewFillPathDMm || '') + '"/></g>\n';
+  svg += '    <g id="layer-glue"><path class="glue" d="' + (layout.previewGlueFillPathDMm || layout.glueFillPathDMm) + '"/></g>\n';
+  if (!appState || appState.showBleed) svg += '    <g id="layer-bleed"><path class="bleed" d="' + layout.bleedPathDMm + '"/></g>\n';
   svg += '    <g id="layer-cut">\n';
   layout.cutPathsMm.forEach(function(d) {
     svg += '      <path class="thomson" d="' + d + '"/>\n';

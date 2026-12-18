@@ -930,6 +930,8 @@ function S001_buildPartGeometry(spec) {
     foldElements,
     fillPaths,
     fillPath,
+    previewFillPaths: bleedPath ? [bleedPath] : fillPaths,
+    previewGlueBleedLine: spec.key === 'outerSleeve' ? { x1: spec.targetX[1] - (3 * S001_UNIT_PER_MM), y1: spec.targetY[1], x2: spec.targetX[1] - (3 * S001_UNIT_PER_MM), y2: spec.targetY[3] } : null,
     bleedPath,
     bounds
   };

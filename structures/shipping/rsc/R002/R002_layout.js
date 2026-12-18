@@ -68,6 +68,7 @@ function R002_getLayout(W, D, H) {
   });
   var cutPathsMm=cutPaths.map(function(d){return window.PacVuShipping.mapPath(d,spec.mapX,spec.mapY);});
   var bleedPathDMm=window.PacVuShipping.mapPath(bleedPathD,spec.mapX,spec.mapY);
+  var previewGlueFillPathDMm=window.PacVuShipping.mapPath('M877.841,688.143 L788.549,712.068 L788.549,950.868 L877.841,974.793 Z',spec.mapX,spec.mapY);
 
   var panelBoxes = {
     glue: box('Glue', 788.549, 685.484, 887.762, 977.452),
@@ -96,6 +97,8 @@ function R002_getLayout(W, D, H) {
     cutPaths: cutPaths,
     cutPathsMm:cutPathsMm,
     bleedPathD: bleedPathD,
+    previewFillPathDMm:bleedPathDMm,
+    previewGlueFillPathDMm:previewGlueFillPathDMm,
     bleedPathDMm:bleedPathDMm,
     foldLines: transformedFoldLines,
     labels: labels,

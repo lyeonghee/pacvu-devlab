@@ -508,6 +508,7 @@
     const bleedOffset=cfg.bleed;
     const bleedPoints=offsetClosedPolyline(cutPoints,bleedOffset);
     const bleedD=polylinePath(bleedPoints)+' Z';
+    const previewFillPath=bleedD+' '+holes.map(h=>h.d||'').join(' ')+' '+slots.map(s=>s.d||'').join(' ');
     const bleedSegments=[{id:'bleedPath',type:'polyline',points:[...bleedPoints,bleedPoints[0]],closed:true,offset:bleedOffset,source:'cutPath',d:bleedD}];
     const allBoundaryPoints=bleedSegments.flatMap(segment=>segment.points);
     const actualMinX=Math.min(...allBoundaryPoints.map(p=>p.x)),actualMaxX=Math.max(...allBoundaryPoints.map(p=>p.x));
@@ -525,7 +526,7 @@
     return Object.freeze({
       meta: { id: 'M001', unit: 'mm', origin: pt(0, 0), referenceSize: { W: 235, D: 229, H: 91 }, isGlueFree: true },
       config: cfg, anchors: { x, y }, cut, cutPath: cutD, cutLabels,
-      fold, foldLines: fold, bleed: bleedSegments, bleedPath: bleedD,
+      fold, foldLines: fold, bleed: bleedSegments, bleedPath: bleedD, previewFillPath,
       glue: [], holes, slots, locks, perforations: [], bounds, dielineBounds, bleedBounds, panels, dimensions,
       foldRelations, adhesiveRelations: [], insertionRelations
     });

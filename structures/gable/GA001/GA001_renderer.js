@@ -45,7 +45,7 @@
   }
 
   function glueFill(layout) {
-    return layout.glueFillPath;
+    return layout.previewGlueFillPath || layout.glueFillPath;
   }
 
   global.GA001_renderSVG = function GA001_renderSVG(config, state) {
@@ -67,16 +67,18 @@
     }
 
     return `<svg id="mainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="${view}" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+      <defs><clipPath id="ga001-preview-bleed-clip"><rect x="${layout.previewGlueBleedLine.x1}" y="${b.minY - pad}" width="${(b.minX + b.width + pad) - layout.previewGlueBleedLine.x1}" height="${b.height + pad * 2}"/></clipPath></defs>
       <style>
         .panel-label,.dimension text{fill:#222;font-family:"Arial Rounded MT Bold","Pretendard","Noto Sans KR",Arial,sans-serif;text-anchor:middle;dominant-baseline:middle;pointer-events:none}
         .panel-label{font-size:17px}
         .dimension line{stroke:#111;stroke-width:.28;vector-effect:non-scaling-stroke}.dimension path{fill:#111}.dimension text{font-size:15px;font-weight:700}
       </style>
       <rect x="${b.minX - pad}" y="${b.minY - pad}" width="${b.width + pad * 2}" height="${b.height + pad * 2}" fill="#d0d0d0"/>
-      <path d="${esc(layout.outerFillPath + holes)}" fill="#fff" fill-rule="evenodd"/>
+      <path d="${esc((layout.previewFillPath || layout.outerFillPath) + holes)}" clip-path="url(#ga001-preview-bleed-clip)" fill="#fff" fill-rule="evenodd"/>
       <g fill="#b8b8b8" fill-opacity="0.18" font-family="Arial,sans-serif" font-size="44" font-weight="600" pointer-events="none">${watermark.join('')}</g>
       <path id="layer-glue-fill" d="${glueFill(layout)}" fill="#d4d4d4" fill-opacity="0.82"/>
-      ${showBleed ? `<path id="layer-bleed" d="${esc(layout.bleedPath)}" fill="none" stroke="#0055ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+      ${showBleed ? `<path id="layer-bleed" d="${esc(layout.bleedPath)}" clip-path="url(#ga001-preview-bleed-clip)" fill="none" stroke="#0055ff" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>` : ''}
+      ${showBleed && layout.previewGlueBleedLine ? `<line id="layer-glue-bleed" x1="${layout.previewGlueBleedLine.x1}" y1="${layout.previewGlueBleedLine.y1}" x2="${layout.previewGlueBleedLine.x2}" y2="${layout.previewGlueBleedLine.y2}" fill="none" stroke="#0055ff" stroke-width="0.6" vector-effect="non-scaling-stroke"/>` : ''}
       ${showFolds ? `<g id="layer-fold" fill="none" stroke="#1d6fe8" stroke-width="0.45" stroke-dasharray="2.5 2" vector-effect="non-scaling-stroke">${layout.foldLines.map((line) => `<line x1="${line.x1}" y1="${line.y1}" x2="${line.x2}" y2="${line.y2}"/>`).join('')}</g>` : ''}
       ${showCut ? `<g id="layer-cut" fill="none" stroke="#cc0000" stroke-width="0.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke">${layout.cutPaths.map((d) => `<path d="${esc(d)}"/>`).join('')}</g>` : ''}
       ${showLabels ? labelLayer(layout) : ''}

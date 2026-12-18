@@ -147,6 +147,7 @@ M002_getLayout = function(W, D, H) {
     foldLines: fold,
     bleed: [{id:'bleedPath',type:'polyline',points:bleedPoints.concat([bleedPoints[0]]),closed:true,offset:cfg.bleed,source:'cutPath',d:bleedPath}],
     bleedPath: bleedPath,
+    previewFillPath: bleedPath,
     bleedElement: null,
     holes: holes,
     slots: slots,

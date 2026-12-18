@@ -271,14 +271,23 @@ function S001_renderPart(part, appState) {
   const tx = part.transform ? part.transform.x : 0;
   const ty = part.transform ? part.transform.y : 0;
   let out = '  <g id="s001-' + part.key + '" transform="translate(' + S001_num(tx) + ' ' + S001_num(ty) + ')">\n';
-  const fillPaths = part.fillPaths && part.fillPaths.length ? part.fillPaths : (part.fillPath ? [part.fillPath] : []);
+  const glueClipId = part.previewGlueBleedLine ? 's001-' + part.key + '-preview-bleed-clip' : '';
+  const glueClipAttr = glueClipId ? ' clip-path="url(#' + glueClipId + ')"' : '';
+  if (glueClipId) {
+    const g = part.previewGlueBleedLine, b = part.bounds, clipPad = 12;
+    out += '    <defs><clipPath id="' + glueClipId + '"><rect x="' + g.x1 + '" y="' + (b.minY - clipPad) + '" width="' + ((b.maxX + clipPad) - g.x1) + '" height="' + (b.height + clipPad * 2) + '"/></clipPath></defs>\n';
+  }
+  const fillPaths = part.previewFillPaths && part.previewFillPaths.length ? part.previewFillPaths : (part.fillPaths && part.fillPaths.length ? part.fillPaths : (part.fillPath ? [part.fillPath] : []));
   if (fillPaths.length) {
-    out += '    <g id="s001-' + part.key + '-panel-fill">' +
+    out += '    <g id="s001-' + part.key + '-panel-fill"' + glueClipAttr + '>' +
       fillPaths.map(path => '<path class="panel" d="' + path + '"/>').join('') +
       '</g>\n';
   }
+  const previewCutoutElements = part.key === 'insertPad' ? [] : (part.holeElements || []);
+  if (previewCutoutElements.length) out += '    <g id="s001-' + part.key + '-preview-cutouts" style="fill:#d0d0d0;stroke:none">' + S001_renderPathElements(previewCutoutElements, 'preview-cutout') + '</g>\n';
   if (state.showBleed !== false && part.bleedPath) {
-    out += '    <g id="s001-' + part.key + '-bleed"><path class="bleed" d="' + part.bleedPath + '"/></g>\n';
+    out += '    <g id="s001-' + part.key + '-bleed"' + glueClipAttr + '><path class="bleed" d="' + part.bleedPath + '"/></g>\n';
+    if (part.previewGlueBleedLine) { const g = part.previewGlueBleedLine; out += '    <line id="s001-' + part.key + '-glue-bleed" class="bleed" x1="' + g.x1 + '" y1="' + g.y1 + '" x2="' + g.x2 + '" y2="' + g.y2 + '"/>\n'; }
   }
   if (state.showCut !== false && part.cutElements && part.cutElements.length) {
     out += '    <g id="s001-' + part.key + '-cut">' + S001_renderPathElements(part.cutElements, 'cut-fill') + '</g>\n';

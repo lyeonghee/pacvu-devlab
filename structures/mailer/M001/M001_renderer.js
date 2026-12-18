@@ -68,13 +68,13 @@
       .replace(/url\(#overall-arrow-end\)/g,'url(#m001-overall-arrow-end)');
   }
 
-  function styles() { return '<style>.panel{fill:#fff}.cut{fill:none;stroke:#c00;stroke-width:.45}.fold{fill:none;stroke:#1d6fe8;stroke-width:.35;stroke-dasharray:2 1.6}.bleed{fill:none;stroke:#05f;stroke-width:.45;stroke-linejoin:round}.slot{fill:none;stroke:#e53935;stroke-width:.45}.hole{fill:none;stroke:#1f8f4f;stroke-width:.45}.glue{fill:#999;fill-opacity:.25;stroke:#777;stroke-width:.25}.label{fill:#333}.dimension{fill:none;stroke:#111}.dimension-text{font-family:Pretendard,Arial,sans-serif;font-weight:600;fill:#111;paint-order:stroke;stroke:#fff;stroke-width:2px}</style>'; }
+  function styles() { return '<style>.panel{fill:#fff;fill-rule:evenodd;clip-rule:evenodd}.cut{fill:none;stroke:#c00;stroke-width:.45}.fold{fill:none;stroke:#1d6fe8;stroke-width:.35;stroke-dasharray:2 1.6}.bleed{fill:none;stroke:#05f;stroke-width:.45;stroke-linejoin:round}.slot{fill:none;stroke:#e53935;stroke-width:.45}.hole{fill:none;stroke:#1f8f4f;stroke-width:.45}.glue{fill:#999;fill-opacity:.25;stroke:#777;stroke-width:.25}.label{fill:#333}.dimension{fill:none;stroke:#111}.dimension-text{font-family:Pretendard,Arial,sans-serif;font-weight:600;fill:#111;paint-order:stroke;stroke:#fff;stroke-width:2px}</style>'; }
 
   function geometryLayers(layout, state, includePanel) {
     state = state || {};
     const show = (key, fallback=true) => state[key] === undefined ? fallback : !!state[key];
     let out = '';
-    if (includePanel) out += `<g id="layer-panel-fill"><path class="panel" d="${layout.cutPath}"/></g>`;
+    if (includePanel) out += `<g id="layer-panel-fill"><path class="panel" d="${layout.previewFillPath || layout.cutPath}"/></g>`;
     if (show('showBleed')) out += `<g id="layer-bleed"><path class="bleed" d="${layout.bleedPath}"/></g>`;
     if (show('showCut')) out += '<g id="layer-cut">' + layout.cut.map(segment => `<path id="cut-${esc(segment.id)}" data-cut-id="${esc(segment.id)}" class="cut" d="${segment.d}"/>`).join('') + '</g>';
     if (show('showFolds')) out += '<g id="layer-fold">' + layout.fold.map(f => `<line id="${esc(f.id)}" class="fold" x1="${num(f.a.x)}" y1="${num(f.a.y)}" x2="${num(f.b.x)}" y2="${num(f.b.y)}"/>`).join('') + '</g>';

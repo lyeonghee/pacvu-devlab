@@ -32,7 +32,7 @@ function R001_buildOverallDimensionLayer(layout, style) {
 function R001_renderSVG(cfg, appState) {
   var { W, D, H } = cfg;
   var layout = R001_getLayout(W, D, H);
-  var { outerPath, bleedPathD, gluePathD, foldLines, labels, bounds } = layout;
+  var { outerPath, previewFillPath, previewGlueFillPath, previewGluePathD, bleedPathD, gluePathD, foldLines, labels, bounds } = layout;
 
   var pad = 80;
   var vbX = bounds.minX - pad, vbY = bounds.minY - pad;
@@ -78,11 +78,13 @@ function R001_renderSVG(cfg, appState) {
   svg += '  <g id="viewportGroup">\n';
 
   // ① 외곽 Thomson path
-  svg += '    <g id="layer-panel-fill"><path class="panel" d="' + outerPath + '"/></g>\n';
+  svg += '    <g id="layer-panel-fill"><path class="panel" d="' + (previewFillPath || outerPath) + '"/>';
+  if (previewGlueFillPath) svg += '<path class="panel" d="' + previewGlueFillPath + '"/>';
+  svg += '</g>\n';
   if (!appState || appState.showCut) svg += '    <g id="layer-cut"><path class="thomson" d="' + outerPath + '"/></g>\n';
 
   // ② 풀칠면
-  svg += '    <g id="layer-glue"><path class="glue" d="' + gluePathD + '"/></g>\n';
+  svg += '    <g id="layer-glue"><path class="glue" d="' + (previewGluePathD || gluePathD) + '"/></g>\n';
 
   // ③ bleed (칼선 위에 표시)
   if (bleedPathD && (!appState || appState.showBleed)) {

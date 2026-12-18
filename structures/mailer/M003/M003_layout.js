@@ -73,7 +73,7 @@
     return Object.freeze({
       meta: Object.freeze({ id:'M003', name:'Flat Glue Mailer', unit:'source', referenceSize:{W:205,D:205,H:65}, phase:'cutPath' }),
       config, cut, cutSegments:cut, cutFillPath, cutFillVoids, fold, foldLines:fold, glue,
-      bleed:Object.freeze([{id:'bleedPath',type:'path',d:bleedPath,offset:3,source:'cutPath'}]),bleedPath,
+      bleed:Object.freeze([{id:'bleedPath',type:'path',d:bleedPath,offset:3,source:'cutPath'}]),bleedPath,previewFillPath:bleedPath+' '+cutFillVoids.join(' '),
       labels,holes,slots:[],panels:[],dimensions:Object.freeze([
         {id:'dim-W',label:`W ${config.W} mm`,x1:612.623,y1:1601.266,x2:1193.726,y2:1601.266,x:903.175,y:1588.218},
         {id:'dim-D',label:`D ${config.D} mm`,x1:1150.698,y1:1096.199,x2:1150.698,y2:1681.553,x:1100,y:1398},

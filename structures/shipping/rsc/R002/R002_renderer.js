@@ -27,7 +27,7 @@ function R002_renderSVG(cfg, appState) {
     'l-14.177,475.025h-892.914l-14.177-475.025c-.12-3.867-3.324-6.924-7.193-6.864' +
     '-3.869.06-6.975,3.216-6.975,7.086v474.803H887.762v-481.89l-99.213-26.584Z';
   var glueFillPathD = 'M887.762,685.484 L788.549,712.068 L788.549,950.868 L887.762,977.452 Z';
-  panelFillPathD=window.PacVuShipping.mapPath(panelFillPathD,layout.spec.mapX,layout.spec.mapY);
+  panelFillPathD=layout.previewFillPathDMm || window.PacVuShipping.mapPath(panelFillPathD,layout.spec.mapX,layout.spec.mapY);
   glueFillPathD=window.PacVuShipping.mapPath(glueFillPathD,layout.spec.mapX,layout.spec.mapY);
 
   var svg = '<svg id="mainSvg" xmlns="http://www.w3.org/2000/svg"' +
@@ -53,7 +53,7 @@ function R002_renderSVG(cfg, appState) {
   svg += '  <rect x="' + N(vbX) + '" y="' + N(vbY) + '" width="' + N(vbW) + '" height="' + N(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '  <g id="viewportGroup">\n';
   svg += '    <g id="layer-panel-fill"><path class="panel" d="' + panelFillPathD + '"/></g>\n';
-  svg += '    <g id="layer-glue"><path class="glue" d="' + glueFillPathD + '"/></g>\n';
+  svg += '    <g id="layer-glue"><path class="glue" d="' + (layout.previewGlueFillPathDMm || glueFillPathD) + '"/></g>\n';
   if(!appState||appState.showBleed)svg += '    <g id="layer-bleed"><path class="bleed" d="' + layout.bleedPathDMm + '"/></g>\n';
   if(!appState||appState.showCut){
     svg += '    <g id="layer-bg">\n';

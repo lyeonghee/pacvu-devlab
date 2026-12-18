@@ -491,6 +491,7 @@ function TR003_getLayout(W, D, H, cfg) {
     cutFillElement: TR003_buildCutFillElement(source.cutElements, tr),
     foldElements: source.foldElements.map(el => TR003_transformElement(el, tr)),
     bleedElement: TR003_transformElement(source.bleedElement, tr),
+    previewFillElement: TR003_transformElement(source.bleedElement, tr),
     staticPerforationElements: source.staticPerforationElements.map(el => TR003_transformElement(el, tr)),
     holes,
     holeElements: TR003_holePathElements(holes),

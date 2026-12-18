@@ -201,6 +201,11 @@
       panels: Object.freeze(panels),
       outerFillPath: transformPath(OUTER_FILL, point),
       glueFillPath: transformPath('M19.276,538.163 L118.488,524.538 L118.488,883.929 L19.276,870.914 Z', point),
+      previewGlueFillPath: transformPath(
+        'M19.276,538.163 L' + (118.488 - (3 * GA001_SPEC.sourceUnitsPerMm)) + ',524.538 L' +
+        (118.488 - (3 * GA001_SPEC.sourceUnitsPerMm)) + ',883.929 L19.276,870.914 Z',
+        point
+      ),
       holePaths,
       cutPaths: holePaths.concat(outerCuts),
       foldLines: FOLD.map((line) => {
@@ -209,6 +214,8 @@
         return { x1: clean(a.x), y1: clean(a.y), x2: clean(b.x), y2: clean(b.y) };
       }),
       bleedPath: transformPath(BLEED, point),
+      previewFillPath: transformPath(BLEED, point),
+      previewGlueBleedLine: { x1: point(118.488 - (3 * GA001_SPEC.sourceUnitsPerMm), 524.86).x, y1: point(118.488, 524.86).y, x2: point(118.488 - (3 * GA001_SPEC.sourceUnitsPerMm), 883.929).x, y2: point(118.488, 883.929).y },
       labels: LABELS.map((label) => Object.assign({}, label, point(label.x, label.y))),
       grid: {
         xGlueL: targetX[0], xBackL: targetX[1], xBackR: targetX[2],

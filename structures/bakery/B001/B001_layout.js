@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // B001_layout.js - SVG-extracted B001 Bakery Box layout data
 // Base source: B001_160x110x80_cleaned_no_images.svg
 // ============================================================
@@ -500,6 +500,18 @@ function B001_getLayout(W, D, H) {
     ? T001_offsetPolygonWithClipper(cutOutline, 3)
     : [];
   const bleedPath = B001_outlinePath(bleedOutline);
+  const glueBleedX = -3;
+  const glueBleedIntersections = [];
+  for (let i = 0; i < bleedOutline.length; i += 1) {
+    const a = bleedOutline[i];
+    const b = bleedOutline[(i + 1) % bleedOutline.length];
+    if ((a.x - glueBleedX) * (b.x - glueBleedX) > 0 || a.x === b.x) continue;
+    const t = (glueBleedX - a.x) / (b.x - a.x);
+    if (t >= 0 && t <= 1) glueBleedIntersections.push(a.y + ((b.y - a.y) * t));
+  }
+  glueBleedIntersections.sort((a, b) => a - b);
+  const glueBleedTop = glueBleedIntersections.length ? glueBleedIntersections[0] : ctx.topExtent;
+  const glueBleedBottom = glueBleedIntersections.length ? glueBleedIntersections[glueBleedIntersections.length - 1] : ctx.topExtent + ctx.H;
   const bleedElements = bleedPath
     ? ['<path d="' + bleedPath + '" fill="none" stroke="#0055ff"/>']
     : B001_BLEED_ELEMENTS.map(el => B001_transformElement(el, ctx));
@@ -512,6 +524,8 @@ function B001_getLayout(W, D, H) {
     perforationElements,
     foldElements,
     bleedElements,
+    previewFillPath: bleedPath || fillPath,
+    previewGlueBleedLine: { x1: glueBleedX, y1: B001_layoutNum(glueBleedTop), x2: glueBleedX, y2: B001_layoutNum(glueBleedBottom) },
     fillPath,
     guideElements,
     bounds,

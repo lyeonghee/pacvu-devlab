@@ -1,4 +1,4 @@
-﻿// ============================================================
+// ============================================================
 // TR002_renderer.js - TR002 EB Tray Box
 // Depends on: TR002_spec.js, TR002_layout.js
 // ============================================================
@@ -66,7 +66,8 @@ function TR002_renderSVG(cfg, appState) {
   svg += '<defs>' + TR002_arrowMarkerDef() + TR002_watermarkDef() + TR002_styleBlock() + '</defs>\n';
   svg += '<rect x="' + TR002_num(vbX) + '" y="' + TR002_num(vbY) + '" width="' + TR002_num(vbW) + '" height="' + TR002_num(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '<g id="viewportGroup">\n';
-  svg += '<g id="layer-panel-fill" transform="' + matrix + '">' + TR002_restyleElement(layout.cutFillElement, 'panel') + '</g>\n';
+  svg += '<g id="layer-panel-fill" transform="' + matrix + '">' + TR002_restyleElement(layout.previewFillElement || layout.cutFillElement, 'panel') + '</g>\n';
+  if (layout.holeElements && layout.holeElements.length) svg += '<g id="layer-preview-cutouts" style="fill:#d0d0d0;stroke:none" transform="' + matrix + '">' + layout.holeElements.map(el => TR002_restyleElement(el, 'preview-cutout')).join('') + '</g>\n';
   if (!appState || appState.showBleed) {
     svg += '<g id="layer-bleed" transform="' + matrix + '">' + TR002_restyleElement(layout.bleedElement, 'bleed') + '</g>\n';
   }

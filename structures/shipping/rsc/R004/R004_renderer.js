@@ -24,6 +24,7 @@ function R004_renderSVG(cfg, appState) {
   svg += '    <style>\n';
   svg += '      .thomson { fill:none; stroke:#cc0000; stroke-width:1.05; stroke-opacity:1; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }\n';
   svg += '      .panel   { fill:#ffffff; stroke:none; }\n';
+  svg += '      .preview-cutout { fill:#d0d0d0; stroke:none; }\n';
   svg += '      .glue    { fill:#d9d9d9; stroke:none; opacity:0.95; }\n';
   svg += '      .fold    { fill:none; stroke:#1d6fe8; stroke-width:0.65; stroke-opacity:1; stroke-dasharray:2 1.6; vector-effect:non-scaling-stroke; }\n';
   svg += '      .bleed   { fill:none; stroke:#0055ff; stroke-width:1.05; stroke-opacity:1; stroke-linejoin:round; stroke-linecap:round; vector-effect:non-scaling-stroke; }\n';
@@ -34,12 +35,9 @@ function R004_renderSVG(cfg, appState) {
 
   svg += '  <rect x="' + N(vbX) + '" y="' + N(vbY) + '" width="' + N(vbW) + '" height="' + N(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '  <g id="viewportGroup">\n';
-  svg += '    <g id="layer-panel-fill">\n';
-  layout.panelFillPathsMm.forEach(function(d) {
-    svg += '      <path class="panel" d="' + d + '"/>\n';
-  });
-  svg += '    </g>\n';
-  svg += '    <g id="layer-glue"><path class="glue" d="' + layout.glueFillPathDMm + '"/></g>\n';
+  svg += '    <g id="layer-panel-fill"><path class="panel" d="' + (layout.previewFillPathDMm || '') + '"/></g>\n';
+  if (cfg.handleHoleEnabled !== false) svg += '    <g id="layer-preview-cutouts">' + layout.handleCutPaths.map(function(d){ return '<path class="preview-cutout" d="' + d + '"/>'; }).join('') + '</g>\n';
+  svg += '    <g id="layer-glue"><path class="glue" d="' + (layout.previewGlueFillPathDMm || layout.glueFillPathDMm) + '"/></g>\n';
   if (!appState || appState.showBleed) {
     svg += '    <g id="layer-bleed"><path class="bleed" d="' + layout.bleedPathDMm + '"/></g>\n';
   }

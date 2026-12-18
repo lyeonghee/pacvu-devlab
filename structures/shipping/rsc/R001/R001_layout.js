@@ -149,6 +149,18 @@ p.push('Z');
     'Z'
   ].join(' ');
 
+  var previewGlueEdgeX = xFrontL - 3;
+  var previewGlueEdgeRatio = Math.min(1, 3 / Math.max(GW, 0.0001));
+  var previewGlueTopY = yFoldTop_arc + (glueTopY - yFoldTop_arc) * previewGlueEdgeRatio;
+  var previewGlueBotY = yFoldBot_arc + (glueBotY - yFoldBot_arc) * previewGlueEdgeRatio;
+  var previewGluePathD = [
+    'M '+_p(previewGlueEdgeX, previewGlueTopY),
+    'L '+_p(xGlueL, glueTopY),
+    'L '+_p(xGlueL, glueBotY),
+    'L '+_p(previewGlueEdgeX, previewGlueBotY),
+    'Z'
+  ].join(' ');
+
   var pad3 = D*(3/170);
   var bounds = {
     minX: xGlueL-pad3, minY: yTop-pad3,
@@ -185,9 +197,12 @@ p.push('Z');
 
   // bleedPathD: 칼선 바깥쪽 3mm offset path (별도 함수)
   var bleedPathD = R001_buildBleedPath(W, D, H, 3);
+  // Keep body bleed and glue board as separate preview fills.
+  var previewFillPath = bleedPathD;
+  var previewGlueFillPath = gluePathD;
 
   var dielineBounds={minX:xGlueL,minY:yTop,maxX:xSideRR,maxY:yBot,width:xSideRR-xGlueL,height:yBot-yTop};
-  return { outerPath, bleedPathD, gluePathD, foldLines, labels, panelBoxes:panelBoxes,
+  return { outerPath, previewFillPath:previewFillPath, previewGlueFillPath:previewGlueFillPath, previewGluePathD:previewGluePathD, bleedPathD, gluePathD, foldLines, labels, panelBoxes:panelBoxes,
     panels:window.PacVuShipping.panels(panelBoxes,foldLines), bounds:bounds,
     dielineBounds:dielineBounds,bleedBounds:bounds,spec:s };
 }
@@ -253,24 +268,8 @@ function R001_buildBleedPath(W, D, H, d) {
   bp.push('L '+_p(xFrontL-d,         yTop-d));        // 좌상
 
   // ── Glue 구간: 단순 수직선 ───────────────────────────────
-  (function(){
-    var leftTop = offPts(xFrontL, yTop, xFrontL, yFoldTop_arc);
-    var glueTop = offPts(xFrontL, yFoldTop_arc, xGlueL, glueTopY);
-    var glueLeft = offPts(xGlueL, glueTopY, xGlueL, glueBotY);
-    var glueBot = offPts(xGlueL, glueBotY, xFrontL, yFoldBot_arc);
-    var leftBot = offPts(xFrontL, yFoldBot_arc, xFrontL, yBot);
-    var bottom = offPts(xFrontL, yBot, xFrontR, yBot);
-    var iTop = isect(leftTop, glueTop);
-    var iGlueTop = isect(glueTop, glueLeft);
-    var iGlueBot = isect(glueLeft, glueBot);
-    var iBot = isect(glueBot, leftBot);
-    var iFrontBot = isect(leftBot, bottom);
-    bp.push('L '+_p(iTop[0], iTop[1]));
-    bp.push('L '+_p(iGlueTop[0], iGlueTop[1]));
-    bp.push('L '+_p(iGlueBot[0], iGlueBot[1]));
-    bp.push('L '+_p(iBot[0], iBot[1]));
-    bp.push('L '+_p(iFrontBot[0], iFrontBot[1]));
-  })();
+  // Glue is excluded from bleed. Close the body bleed with one straight edge.
+  bp.push('L '+_p(xFrontL-d,         yBot+d));
   bp.push('L '+_p(xFrontR,           yBot+d));        // front 하단
 
   // ── sideL 하단 (아래로 d) ─────────────────────────────────

@@ -66,7 +66,7 @@ function TR003_renderSVG(cfg, appState) {
   svg += '<defs>' + TR003_arrowMarkerDef() + TR003_watermarkDef() + TR003_styleBlock() + '</defs>\n';
   svg += '<rect x="' + TR003_num(vbX) + '" y="' + TR003_num(vbY) + '" width="' + TR003_num(vbW) + '" height="' + TR003_num(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '<g id="viewportGroup">\n';
-  svg += '<g id="layer-panel-fill" transform="' + matrix + '">' + TR003_restyleElement(layout.cutFillElement, 'panel') + '</g>\n';
+  svg += '<g id="layer-panel-fill" transform="' + matrix + '">' + TR003_restyleElement(layout.previewFillElement || layout.cutFillElement, 'panel') + '</g>\n';
   if (!appState || appState.showBleed) {
     svg += '<g id="layer-bleed" transform="' + matrix + '">' + TR003_restyleElement(layout.bleedElement, 'bleed') + '</g>\n';
   }

@@ -183,14 +183,20 @@ function B001_renderSVG(cfg, appState) {
   let svg = '<svg id="mainSvg" xmlns="http://www.w3.org/2000/svg" viewBox="' +
     B001_num(vbX) + ' ' + B001_num(vbY) + ' ' + B001_num(vbW) + ' ' + B001_num(vbH) +
     '" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">\n';
-  svg += '<defs>' + B001_arrowMarkerDef() + B001_watermarkDef() + B001_styleBlock() + '</defs>\n';
+  const glueBleed = layout.previewGlueBleedLine;
+  const glueClipId = glueBleed ? 'b001-preview-bleed-clip' : '';
+  const glueClipAttr = glueClipId ? ' clip-path="url(#' + glueClipId + ')"' : '';
+  const glueClipDef = glueBleed ? '<clipPath id="' + glueClipId + '"><rect x="' + glueBleed.x1 + '" y="' + (vbY - 10) + '" width="' + ((vbX + vbW + 10) - glueBleed.x1) + '" height="' + (vbH + 20) + '"/></clipPath>' : '';
+  svg += '<defs>' + B001_arrowMarkerDef() + B001_watermarkDef() + B001_styleBlock() + glueClipDef + '</defs>\n';
   svg += '<rect x="' + B001_num(vbX) + '" y="' + B001_num(vbY) + '" width="' + B001_num(vbW) + '" height="' + B001_num(vbH) + '" fill="#d0d0d0" stroke="none"/>\n';
   svg += '<g id="viewportGroup">\n';
-  svg += '  <g id="layer-panel-fill" transform="' + matrix + '"><path class="panel-fill" d="' +
-    layout.fillPath + '"/></g>\n';
+  svg += '  <g id="layer-panel-fill" transform="' + matrix + '"' + glueClipAttr + '><path class="panel-fill" d="' +
+    (layout.previewFillPath || layout.fillPath) + '"/></g>\n';
+  if (layout.requiredCutElements.length) svg += '  <g id="layer-preview-cutouts" style="fill:#d0d0d0;stroke:none" transform="' + matrix + '">' + layout.requiredCutElements.map(el => B001_restyleElement(el, 'preview-cutout')).join('') + '</g>\n';
   if (!appState || appState.showBleed) {
-    svg += '  <g id="layer-bleed" transform="' + matrix + '">' +
+    svg += '  <g id="layer-bleed" transform="' + matrix + '"' + glueClipAttr + '>' +
       layout.bleedElements.map(el => B001_restyleElement(el, 'bleed')).join('') + '</g>\n';
+    if (glueBleed) svg += '  <g id="layer-glue-bleed"><line class="bleed" x1="' + glueBleed.x1 + '" y1="' + glueBleed.y1 + '" x2="' + glueBleed.x2 + '" y2="' + glueBleed.y2 + '"/></g>\n';
   }
   if (!appState || appState.showCut) {
     svg += '  <g id="layer-cut" transform="' + matrix + '">' +
