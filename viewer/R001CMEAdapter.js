@@ -21,6 +21,8 @@ function build(input,board,materials,code='R001') {
  sheet.position.copy(stand.position).negate();
  const frames=new Map([['front',sheet]]), joints=new Map(),meshes=new Map();
  const t=board.thickness,half=t/2,shift=Math.max(0,t+.04-(s.arcR??0)),seam=t+.04;
+ // R003 and R004 end at the seam, without the R001 free-edge inset.
+ const edgeInset=['R003','R004'].includes(code)?0:2;
  const updates=[];
  for (const panel of panels) {
    const vertices=panel.polygon.map(point);
@@ -57,14 +59,14 @@ function build(input,board,materials,code='R001') {
          const tip=minor?Math.max(shift,size.y-W/2+.12):half*half/D+.06
          const base=z*m[id]
          up=top?tip:base;down=top?base:tip
-         if(minor){left=half+.06;right=id.endsWith('R')?Math.max(0,half+.06-2):left}
+         if(minor){left=half+.06;right=id.endsWith('R')?Math.max(0,half+.06-edgeInset):left}
        }else if(id==='glue'){
          right=z*m.glue
          up=down=shift+half+.06
          left=Math.max(0,size.x-D+half+.1)
        }else{
          left=id==='front'?seam+z*m.glue:z*m[id]
-         right=id==='sideR'?Math.max(0,half+.06-2):z*m[id==='front'?'sideL':side?'back':'sideR']
+         right=id==='sideR'?Math.max(0,half+.06-edgeInset):z*m[id==='front'?'sideL':side?'back':'sideR']
          const suffix=id[0].toUpperCase()+id.slice(1)
          up=(side?shift:0)+z*m['top'+suffix]
          down=(side?shift:0)+z*m['bottom'+suffix]
