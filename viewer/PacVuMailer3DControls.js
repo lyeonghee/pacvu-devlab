@@ -35,8 +35,16 @@
       if(!finish)finish=cme.materials(renderer,board);
       cme.coatAssembly(getModel(),finish,board);
       showStock(board);
+      if(id==='M001'){
+        const width=Math.min(...getAssembly().slots.map(s=>s.width))*getModel().scale.x;
+        slotWarning.hidden=board.thickness<=width;
+        if(!slotWarning.hidden)slotWarning.textContent='Preview only. Board exceeds '+Number(width.toFixed(2))+' mm lock slot.';
+      }
     }
     let showStock;
+    const slotWarning=document.createElement('span');
+    slotWarning.style.cssText='color:#943513;font-size:11px;background:white;padding:6px';
+    slotWarning.hidden=true;
     function chooseBoard(next){
       try{
         paper.setThickness(next.thickness);
@@ -56,6 +64,7 @@
         stockLabel.style.cssText=label.style.cssText;
         label.replaceWith(stockLabel);
         showStock=root.PacVuCMEStudio.stockControls(stage,chooseBoard);
+        if(id==="M001")group.append(slotWarning);
         chooseBoard(board);
       }else{
         ({physicalMode,paperThickness,materialMode}=previous);
@@ -96,7 +105,7 @@
         if(!mesh.isMesh||mesh.userData.pacvuBrand||!Array.isArray(mesh.material)||mesh.material.length!==3)return;
         originals.set(mesh,{material:mesh.material,uv1:mesh.geometry.getAttribute('uv1')});
       });
-      paper=createPaper?createPaper():getAssembly?root.PacVuPhysicalPaper3D.createAssemblyAdapter({THREE,renderer,model,maxBoardMm:cme?Math.max(...cme.library.map(b=>b.thickness)):.8,...getAssembly()}):null;
+      paper=createPaper?createPaper():getAssembly?root.PacVuPhysicalPaper3D.createAssemblyAdapter({THREE,renderer,model,mailerPocket:id==='M001',maxBoardMm:cme?Math.max(...cme.library.map(b=>b.thickness)):.8,...getAssembly()}):null;
       // The template applies its pose immediately after bind. Do not build a
       // POC from M003's temporary adhesive-calibration pose during rebuild.
       paper?.setThickness(paperThickness);
