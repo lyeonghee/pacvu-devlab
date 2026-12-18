@@ -1294,6 +1294,13 @@
         separate(['lid'],['front'],up,phase(.84,.90),['lid','lidFront',...wings]);
         separate(wings,['front'],rear,phase(.97,1));
       }
+      if(boardId==='M003'){
+        for(const [side,end,sign] of [['Left','L',-1],['Right','R',1]]){
+          separate(['lidSideFlap'+side],['lid','f-7-inner-fold-'+end],axis(sign,0,0),phase(.78,.88));
+          separate(['f-7-inner-fold-'+end],['front'],up,phase(.78,.88));
+        }
+        separate(['lid'],['f-7-inner-fold-L','f-7-inner-fold-R','A-Glue-out-L','A-Glue-out-R'],up,phase(.84,.88),['lid','lidSideFlapLeft','lidSideFlapRight','dustFront']);
+      }
       // End of board clearance rules.
     }
     function seatClosures(progress){
