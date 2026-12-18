@@ -27,6 +27,7 @@
     if(!getAssembly&&!createPaper){physical.disabled=true;physical.title=physicalUnavailableReason||'Physical assembly is not connected';note.textContent='Physical Paper · not connected';note.title=physical.title;}
     stage.append(group);
     const cme=getAssembly&&['R005','RP001','M006','M005','M004','M003','M002','M001'].includes(id)?root.PacVuCME:null;
+    const checkSlots=['M001','M002','M005','M006'].includes(id);
     let board=cme?.library[0],finish,previous;
     const paperNodes=[...group.children];
     const paperWidth=group.style.width;
@@ -35,7 +36,7 @@
       if(!finish)finish=cme.materials(renderer,board);
       cme.coatAssembly(getModel(),finish,board);
       showStock(board);
-      if(id==='M001'||id==='M002'){
+      if(checkSlots){
         const width=Math.min(...getAssembly().slots.map(s=>s.width))*getModel().scale.x;
         slotWarning.hidden=board.thickness<=width;
         if(!slotWarning.hidden)slotWarning.textContent='Preview only. Board exceeds '+Number(width.toFixed(2))+' mm lock slot.';
@@ -64,7 +65,7 @@
         stockLabel.style.cssText=label.style.cssText;
         label.replaceWith(stockLabel);
         showStock=root.PacVuCMEStudio.stockControls(stage,chooseBoard);
-        if(id==="M001"||id==="M002")group.append(slotWarning);
+        if(checkSlots)group.append(slotWarning);
         chooseBoard(board);
       }else{
         ({physicalMode,paperThickness,materialMode}=previous);
