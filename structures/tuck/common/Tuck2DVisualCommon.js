@@ -168,6 +168,8 @@
     setState:setUpperTuckState,getState:getUpperTuckState,mapX:mapUpperTuckX,
     boundaryFrom2D:upperTuckBoundaryFrom2D
   });
+  // T001 and T009 follow the depth rule used by T002 through T004.
+  root.PacVuTuckGlueWidth = depth => Math.min(25, depth * (25 / 81));
   root.PacVuTuck2DVisualCommon=Object.freeze({resolveScreenStyle,applyRendererResponsive});
 })(typeof window!=='undefined'?window:globalThis);
 

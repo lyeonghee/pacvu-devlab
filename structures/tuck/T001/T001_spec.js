@@ -76,7 +76,7 @@ function T001_getSpec(input) {
   const W = Number(input && input.W) || 57;
   const D = Number(input && input.D) || 57;
   const H = Number(input && input.H) || 177;
-  const glueWidth = (248.948 - 178.082) * (25.4 / 72);
+  const glueWidth = globalThis.PacVuTuckGlueWidth?.(D) ?? (248.948 - 178.082) * (25.4 / 72);
 
   const source = {
     unitToMm: 25.4 / 72,
