@@ -5,19 +5,41 @@ const V=global.PacVu3DViewer, CME=global.PacVuCME, T=global.THREE;
 let lastStock=CME.library[0], active;
 function toggle(modal,on,change){
   const views=modal.querySelector('[data-shadow]').parentElement;
-  let button=views.querySelector('[data-corrugated]');
-  if(!button){
-    button=document.createElement('button');
-    button.type='button';
-    button.className='btn light';
-    button.dataset.corrugated='';
-    views.append(button);
+  let picker=modal.querySelector('[data-material-picker]');
+  if(!picker){
+    picker=document.createElement('div');
+    picker.dataset.materialPicker='';
+    picker.setAttribute('role','group');
+    picker.setAttribute('aria-label','Material');
+    picker.style.cssText='position:absolute;z-index:5;top:12px;right:142px;width:164px;box-sizing:border-box;background:#fff;border:1px solid #ddd8d2;border-radius:10px;box-shadow:0 2px 7px #32241416;padding:7px;display:grid;grid-template-columns:1fr 1fr;gap:5px;pointer-events:auto';
+    picker.innerHTML=`
+      <strong style="grid-column:1/-1;text-align:left;font:600 12px Arial;color:#342f2c;padding-left:2px">Material</strong>
+      <button type="button" data-board="paper" title="Paperboard">
+        <svg aria-hidden="true" width="46" height="20" viewBox="0 0 46 20">
+          <path fill="#f6f3eb" stroke="#786c60" d="M3 11l6-5h34l-6 5z"/>
+          <path fill="#d2c4ae" stroke="#786c60" d="M3 11h34l6-5v3l-6 5H3z"/>
+        </svg>일반 종이
+      </button>
+      <button type="button" data-board="corrugated" title="Corrugated Board">
+        <svg aria-hidden="true" width="46" height="20" viewBox="0 0 46 20">
+          <path fill="#dab17a" stroke="#926137" d="M3 7l6-4h34l-6 4zM37 7l6-4v9l-6 4z"/>
+          <path fill="none" stroke="#965d27" stroke-width="1.6" d="M3 7h34M3 16h34M3 11.5q2.125-9 4.25 0t4.25 0t4.25 0t4.25 0t4.25 0t4.25 0t4.25 0t4.25 0"/>
+        </svg>골판지
+      </button>`;
+    views.parentElement.append(picker);
   }
-  button.textContent='Corrugated '+(on?'On':'Off');
-  button.setAttribute('aria-pressed',String(on));
-  button.onclick=change;
+  for(const button of picker.querySelectorAll('button')){
+    const selected=(button.dataset.board==='corrugated')===on;
+    button.setAttribute('aria-pressed',String(selected));
+    button.style.cssText='display:grid;justify-items:center;align-content:center;gap:3px;height:49px;padding:0;border-radius:6px;cursor:pointer;font:600 12px system-ui;border:1px solid '+(selected?'#873b35;background:#fff4ef;color:#782d27':'#dedbd8;background:#fafafa;color:#48423c');
+    button.onclick=selected?null:change;
+  }
   const materials=modal.querySelector('[data-mailer-controls]');
-  if(materials)materials.style.right='142px';
+  if(materials){
+    materials.style.right='142px';
+    materials.style.top='105px';
+    materials.style.width='164px';
+  }
 }
 function shipping(adapter,dimensions,reopen){
   const modal=document.getElementById(adapter.code.toLowerCase()+'3dModal');
