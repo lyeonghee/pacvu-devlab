@@ -1327,6 +1327,10 @@
         separate(['top-back','bottom-back'],['base'],up,phase(.60,.66));
         separate(['bottom-back'],['sideL','sideR'],axis(0,-1,0),phase(.60,.66));
         separate(['bottom-sideL','bottom-sideR'],['bottom-back'],rear,phase(.60,.66));
+        // Keep the seated stack below the rear wall, including the inner
+        // leaves that reach the end of its slot on the thin and double stocks.
+        separate(['bottom-sideL','bottom-sideR'],['back'],axis(0,-1,0),phase(.60,.66),
+          ['bottom-sideL','bottom-sideR','bottom-back']);
         separate(['bottom-base'],['bottom-back'],axis(0,-1,0),phase(.86,.92));
       }
       // End of board clearance rules.
