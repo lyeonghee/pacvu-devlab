@@ -26,7 +26,7 @@
     const note=document.createElement('span');note.textContent='Physical Paper · preview';note.style.cssText='font-size:10px;background:#fff;padding:6px;color:#555';group.append(note);
     if(!getAssembly&&!createPaper){physical.disabled=true;physical.title=physicalUnavailableReason||'Physical assembly is not connected';note.textContent='Physical Paper · not connected';note.title=physical.title;}
     stage.append(group);
-    const cme=getAssembly&&['RP001','M006','M005','M004','M003','M002','M001'].includes(id)?root.PacVuCME:null;
+    const cme=getAssembly&&['R005','RP001','M006','M005','M004','M003','M002','M001'].includes(id)?root.PacVuCME:null;
     let board=cme?.library[0],finish;
     function coat(){
       if(!cme||!paper?.enabled)return;
@@ -42,6 +42,7 @@
         renderer.render(scene,camera);
       }catch(error){recover(error);}
     });
+    if(cme&&id==="R005"){original.style.display="none";group.append(original);}
     if(cme){paperThickness=board.thickness;physicalMode=true;}
     function restoreSurfaces(){hidden.forEach((visible,object)=>{object.visible=visible;});hidden.clear();if(polarLimits){[controls.minPolarAngle,controls.maxPolarAngle]=polarLimits;polarLimits=null;}}
     function release(){

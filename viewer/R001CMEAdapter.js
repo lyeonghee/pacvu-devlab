@@ -7,24 +7,35 @@ function phase(p,[a,b]) {
  const t=T.MathUtils.clamp((p-a)/(b-a),0,1);
  return t*t*(3-2*t);
 }
-function build(input,board,materials) {
+function build(input,board,materials,code='R001') {
  if(input.__code || input.__layout || !CME.library.includes(board))throw Error('Expected R001 dimensions and a CME stock');
  const {W,D,H}=input;
- const contract=global.R001_3D_MASTER.buildContract({W,D,H});
+ const contract=code==='R001'?global.R001_3D_MASTER.buildContract({W,D,H})
+   :global.PacVu3DContractShippingMapping.build(code,input,global);
  const {layout,panels,folds}=contract, s=layout.spec,b=layout.dielineBounds;
  const center={x:b.minX+b.width/2,y:b.minY+b.height/2};
  const point=p=>new T.Vector3(p.x-center.x,center.y-p.y,0);
  const root=new T.Group(),stand=new T.Group(),sheet=new T.Group();
- root.name='R001';root.add(stand);stand.add(sheet);
+ root.name=code;root.add(stand);stand.add(sheet);
  stand.position.copy(point({x:s.xFrontL,y:s.yFoldBot}));
  sheet.position.copy(stand.position).negate();
  const frames=new Map([['front',sheet]]), joints=new Map(),meshes=new Map();
- const t=board.thickness,half=t/2,shift=Math.max(0,t+.04-s.arcR),seam=t+.04;
+ const t=board.thickness,half=t/2,shift=Math.max(0,t+.04-(s.arcR??0)),seam=t+.04;
  const updates=[];
  for (const panel of panels) {
    const vertices=panel.polygon.map(point);
    const mid=new T.Box3().setFromPoints(vertices).getCenter(new T.Vector3());
    const shape=new T.Shape(vertices.map(v=>new T.Vector2(v.x-mid.x,v.y-mid.y)));
+   for(const hole of panel.holes||[]){
+     const c=point({x:hole.cx,y:hole.cy}).sub(mid);
+     const r=hole.radius,w=hole.width/2-r,h=hole.height/2-r;
+     const path=new T.Path();
+     for(const [i,[dx,dy]] of [[1,1],[-1,1],[-1,-1],[1,-1]].entries()){
+       path.absarc(c.x+w*dx,c.y+h*dy,r,i*Math.PI/2,(i+1)*Math.PI/2,false);
+     }
+     path.closePath();
+     shape.holes.push(path);
+   }
    const geo=new T.ExtrudeGeometry(shape,{depth:t,bevelEnabled:false});
    geo.translate(0,0,-half);
    V.assignBoardFaceMaterials(geo,t,'interior');
@@ -94,5 +105,9 @@ global.PacVuR001CME=Object.freeze({
   code:'R001',title:'R001 - Standard Shipping Box',build,
   stages:['Flat','Glue','Bottom Side','Bottom Long','Stand','Top Side','Top Long'],
   step:p=>[2,20,34,50,62,76].filter(boundary=>p>=boundary).length
+});
+global.PacVuShippingCME=code=>Object.freeze({
+ ...global.PacVuR001CME,code,title:code+' - Shipping Box',
+ build:(input,board,materials)=>build(input,board,materials,code)
 });
 })(window);

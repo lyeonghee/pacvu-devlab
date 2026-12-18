@@ -96,6 +96,18 @@
         else if (selectedBoxMeta.variantKey === 'R005') window.PacVuR0053D.open(getCfg());
         return;
       }
+      if (engineKey === 'rbox2') {
+        window.PacVuCMEStudio.open(window.PacVuShippingCME('R002'), getCfgR002());
+        return;
+      }
+      if (engineKey === 'rbox3') {
+        window.PacVuCMEStudio.open(window.PacVuShippingCME('R003'), getCfgR003());
+        return;
+      }
+      if (engineKey === 'rbox4') {
+        window.PacVuCMEStudio.open(window.PacVuShippingCME('R004'), getCfgR004());
+        return;
+      }
       if (engineKey === 'rbox' && window.PacVuCMEStudio && window.PacVuR001CME) {
         window.PacVuCMEStudio.open(window.PacVuR001CME, getCfgR001());
         return;
