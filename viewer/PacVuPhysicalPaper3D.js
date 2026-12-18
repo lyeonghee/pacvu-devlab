@@ -1333,6 +1333,24 @@
           ['bottom-sideL','bottom-sideR','bottom-back']);
         separate(['bottom-base'],['bottom-back'],axis(0,-1,0),phase(.86,.92));
       }
+      if(boardId==='RP001'){
+        // During the auto-lock press the tube collapses into two opposed
+        // stacks. The ear changes owner at 61.2%, so seat its mesh last.
+        const weight=phase(.60,.61)*(1-phase(.612,.62));
+        if(weight){
+          const origin=closureBounds('base',up);
+          const mid=(origin.min+origin.max)/2;
+          const levels={right:0,front:4,left:4,glue:1,rearBottom:1,
+            rightBottom:1,frontBottom:3,leftBottom:3,rearEar:2,frontEar:2};
+          for(const [id,level] of Object.entries(levels)){
+            const b=closureBounds(id,up);
+            if(!b)continue;
+            const delta=mid+level*(thicknessMm+.02)-(b.min+b.max)/2;
+            const limit=6*thicknessMm;
+            moveWorld(panels.get(id),up.clone().multiplyScalar(Math.max(-limit,Math.min(limit,delta))*weight));
+          }
+        }
+      }
       // End of board clearance rules.
     }
     function seatClosures(progress){
