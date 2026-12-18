@@ -1134,7 +1134,7 @@
     const originalBrands=[];model.traverse(o=>{if(o.userData.pacvuBrand)originalBrands.push([o,o.position.z]);});
     function resetOffsets(){
       for(const {h,position,framePosition}of homes){h.object.position.copy(position);h.frame.position.copy(framePosition);}
-      for(const [mesh,record]of saved)if(maxBoardMm<=.8||!record.home||mesh.parent===record.home)mesh.position.copy(record.position);
+      for(const [mesh,record]of saved)if(thicknessMm<=.8||!record.home||mesh.parent===record.home)mesh.position.copy(record.position);
       for(const [brand,z]of originalBrands)brand.position.z=z;
     }
     function normal(mesh){return new THREE.Vector3(0,0,1).transformDirection(mesh.matrixWorld);}
@@ -1242,8 +1242,8 @@
     }
     const core=create({THREE,contract:{code:'assembly-adapter',panels:definitions,foldRelations:relations,adhesiveRelations:[]},pieces,frames:new Map(),hinges:runtimeHinges,root:model,center:{x:0,y:0},materials,whitePaperboard,
       clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),phase:(v,r)=>Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0]))),point:p=>new THREE.Vector3(p.x,-p.y,0),
-      limitBoardTrim:maxBoardMm>.8,skipBridge:id=>maxBoardMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
-      bendModel:maxBoardMm>.8?"developed-arc":undefined,initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:maxBoardMm/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
+      get limitBoardTrim(){return thicknessMm>.8;},skipBridge:id=>thicknessMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
+      get bendModel(){return thicknessMm>.8?"developed-arc":undefined;},initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:maxBoardMm/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
       beforeRebuild({progress}){
         resetOffsets();
         const localThickness=thicknessMm/scale;

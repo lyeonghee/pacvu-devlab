@@ -3,6 +3,37 @@
 'use strict';
 const V=global.PacVu3DViewer, CME=global.PacVuCME, T=global.THREE;
 let lastStock=CME.library[0], active;
+function toggle(modal,on,change){
+  const views=modal.querySelector('[data-shadow]').parentElement;
+  let button=views.querySelector('[data-corrugated]');
+  if(!button){
+    button=document.createElement('button');
+    button.type='button';
+    button.className='btn light';
+    button.dataset.corrugated='';
+    views.append(button);
+  }
+  button.textContent='Corrugated '+(on?'On':'Off');
+  button.setAttribute('aria-pressed',String(on));
+  button.onclick=change;
+  const materials=modal.querySelector('[data-mailer-controls]');
+  if(materials)materials.style.right='142px';
+}
+function shipping(adapter,dimensions,reopen){
+  const modal=document.getElementById(adapter.code.toLowerCase()+'3dModal');
+  const slider=modal.querySelector('.assembly-track + input');
+  toggle(modal,false,()=>{
+    const restore=value=>{
+      reopen();
+      slider.value=value;
+      slider.dispatchEvent(new Event('input'));
+      slider.dispatchEvent(new Event('change'));
+    };
+    modal.classList.remove('open');
+    try{open(adapter,dimensions,slider.value,restore);}
+    catch(error){restore(slider.value);throw error;}
+  });
+}
 function stockControls(stage,choose){
   const panel=stage.querySelector('[data-mailer-controls]');
   const bottom=panel.querySelector('[data-mailer-action="bottom"]');
@@ -39,9 +70,9 @@ function stockControls(stage,choose){
     status.textContent='Pitch '+board.pitchMm.map(n=>+n.toFixed(2)).join(' + ')+' mm';
   };
 }
-function open(adapter,dimensions) {
+function open(adapter,dimensions,progress=0,restore) {
   active?.();
-  const ui=V.createModal({id:adapter.code.toLowerCase()+'3dModal',badge:adapter.title});
+  const ui=V.createModal({id:adapter.code.toLowerCase()+'CME3dModal',badge:adapter.title});
   const {stage,range,modal}=ui;
   modal.classList.add('open');
   const env=V.createEnvironment(stage,{dimensions});
@@ -141,9 +172,11 @@ function open(adapter,dimensions) {
     sun.shadow.dispose();renderer.dispose();renderer.forceContextLoss();modal.remove();
   }
   active=close;
+  range.value=progress;
+  if(restore)toggle(modal,true,()=>{const value=range.value;close();restore(value);});
   modal.querySelector('[data-close]').onclick=close;
   try {env.resize();choose();fit();observer.observe(stage);}
   catch(error){close();throw error;}
 }
-global.PacVuCMEStudio=Object.freeze({open,stockControls});
+global.PacVuCMEStudio=Object.freeze({open,stockControls,shipping,toggle});
 })(window);
