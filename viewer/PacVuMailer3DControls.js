@@ -26,10 +26,27 @@
     const note=document.createElement('span');note.textContent='Physical Paper · preview';note.style.cssText='font-size:10px;background:#fff;padding:6px;color:#555';group.append(note);
     if(!getAssembly&&!createPaper){physical.disabled=true;physical.title=physicalUnavailableReason||'Physical assembly is not connected';note.textContent='Physical Paper · not connected';note.title=physical.title;}
     stage.append(group);
+    const cme=getAssembly&&['RP001'].includes(id)?root.PacVuCME:null;
+    let board=cme?.library[0],finish;
+    function coat(){
+      if(!cme||!paper?.enabled)return;
+      if(!finish)finish=cme.materials(renderer,board);
+      cme.coatAssembly(getModel(),finish,board);
+      showStock(board);
+    }
+    const showStock=cme&&root.PacVuCMEStudio.stockControls(stage,next=>{
+      try{
+        paper.setThickness(next.thickness);
+        finish?.dispose();finish=null;board=next;paperThickness=board.thickness;
+        coat();
+        renderer.render(scene,camera);
+      }catch(error){recover(error);}
+    });
+    if(cme){paperThickness=board.thickness;physicalMode=true;}
     function restoreSurfaces(){hidden.forEach((visible,object)=>{object.visible=visible;});hidden.clear();if(polarLimits){[controls.minPolarAngle,controls.maxPolarAngle]=polarLimits;polarLimits=null;}}
     function release(){
       restoreSurfaces();
-      paper?.dispose();paper=null;
+      finish?.dispose();finish=null;paper?.dispose();paper=null;
       studio?.dispose();studio=null;extraLights.forEach(([o,v])=>{o.visible=v;});
       originals.forEach((record,mesh)=>{mesh.material=record.material;if(record.uv1)mesh.geometry.setAttribute('uv1',record.uv1);else mesh.geometry.deleteAttribute('uv1');});
       originals.clear();sets.forEach(set=>set.dispose());sets.clear();
@@ -45,7 +62,7 @@
         if(!mesh.isMesh||mesh.userData.pacvuBrand||!Array.isArray(mesh.material)||mesh.material.length!==3)return;
         originals.set(mesh,{material:mesh.material,uv1:mesh.geometry.getAttribute('uv1')});
       });
-      paper=createPaper?createPaper():getAssembly?root.PacVuPhysicalPaper3D.createAssemblyAdapter({THREE,renderer,model,...getAssembly()}):null;
+      paper=createPaper?createPaper():getAssembly?root.PacVuPhysicalPaper3D.createAssemblyAdapter({THREE,renderer,model,maxBoardMm:cme?Math.max(...cme.library.map(b=>b.thickness)):.8,...getAssembly()}):null;
       // The template applies its pose immediately after bind. Do not build a
       // POC from M003's temporary adhesive-calibration pose during rebuild.
       paper?.setThickness(paperThickness);
@@ -65,8 +82,8 @@
       existing.setAttribute('aria-pressed',String(materialMode==='existing'));white.setAttribute('aria-pressed',String(materialMode==='white'));
     }
     function syncPaperControls(){original.setAttribute('aria-pressed',String(!physicalMode));physical.setAttribute('aria-pressed',String(physicalMode));input.disabled=!physicalMode;value.textContent=paperThickness.toFixed(2)+' mm';input.value=String(paperThickness);}
-    function recover(error){physicalMode=false;paper?.setEnabled(false);syncPaperControls();setMaterial(materialMode);note.textContent='POC 오류 · Original 복원';note.title=error.message;console.error(id+' Physical Paper:',error);}
-    function update(progress){try{paper?.update(progress);if(physicalMode&&paper&&!paper.enabled){paper.setEnabled(true);setMaterial(materialMode);}}catch(error){recover(error);}}
+    function recover(error){if(cme){showStock(board);group.querySelector("label").textContent="Board preview unavailable";}physicalMode=false;paper?.setEnabled(false);syncPaperControls();setMaterial(materialMode);note.textContent='POC 오류 · Original 복원';note.title=error.message;console.error(id+' Physical Paper:',error);}
+    function update(progress){try{paper?.update(progress);if(physicalMode&&paper&&!paper.enabled){paper.setEnabled(true);setMaterial(materialMode);}coat();}catch(error){recover(error);}}
     function setPaperMode(enabled){if(!paper){note.textContent='Original';return;}try{paper.setEnabled(enabled);physicalMode=enabled;note.textContent=enabled?'Physical Paper · preview':'Original';syncPaperControls();setMaterial(materialMode);}catch(error){recover(error);}}
     function bottomView(){
       const model=getModel();if(!model)return;

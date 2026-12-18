@@ -3,6 +3,42 @@
 'use strict';
 const V=global.PacVu3DViewer, CME=global.PacVuCME, T=global.THREE;
 let lastStock=CME.library[0], active;
+function stockControls(stage,choose){
+  const panel=stage.querySelector('[data-mailer-controls]');
+  const bottom=panel.querySelector('[data-mailer-action="bottom"]');
+  // Paperboard POC thickness does not describe a rated corrugated stock.
+  const label=panel.querySelector('label');
+  const info=document.createElement('span');
+  info.textContent='Board thickness';
+  const details=document.createElement('span');
+  const status=document.createElement('span');
+  status.style.cssText='font-size:10px;color:#555';
+  // Match the T001 material column, with one action per physical stock.
+  const stocks=CME.library.map(board=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn light';
+    button.dataset.stock=board.id;
+    button.textContent=board.label.split(' \u00b7 ')[0];
+    button.title=board.label+' / '+board.liners;
+    button.onclick=()=>{if(button.getAttribute("aria-pressed")!=="true")choose(board);};
+    return button;
+  });
+  label.replaceChildren(info,details,status);
+  panel.replaceChildren(...stocks,bottom,label);
+  panel.style.width='150px';
+  panel.setAttribute('aria-label','Corrugated material');
+  panel.setAttribute('role','group');
+  return board=>{
+    for(const button of stocks){
+      const selected=button.dataset.stock===board.id;
+      button.setAttribute('aria-pressed',String(selected));
+      button.style.boxShadow=selected?'inset 0 0 0 1.5px #793933':'';
+    }
+    details.textContent=board.thickness+' mm'+(board.provisional?' (temporary)':'');
+    status.textContent='Pitch '+board.pitchMm.map(n=>+n.toFixed(2)).join(' + ')+' mm';
+  };
+}
 function open(adapter,dimensions) {
   active?.();
   const ui=V.createModal({id:adapter.code.toLowerCase()+'3dModal',badge:adapter.title});
@@ -20,36 +56,13 @@ function open(adapter,dimensions) {
     id:adapter.code,modal,stage,renderer,scene,camera,controls,getModel:()=>assembly
   });
   presentation.bind();
-  const panel=stage.querySelector('[data-mailer-controls]');
-  const bottom=panel.querySelector('[data-mailer-action="bottom"]');
-  // Paperboard POC thickness does not describe a rated corrugated stock.
-  const label=panel.querySelector('label');
-  const info=document.createElement('span');
-  info.textContent='Board thickness';
-  const details=document.createElement('span');
-  const status=document.createElement('span');
-  status.style.cssText='font-size:10px;color:#555';
+  const showStock=stockControls(stage,choose);
   const surfaces=scene.children.filter(o=>o.userData.pacvuStudioSurface);
   const surfaceOffsets=surfaces.map(o=>o.position.z-floor.position.z);
   const span=3*Math.max(dimensions.W,dimensions.D,dimensions.H);
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
   sun.shadow.camera.updateProjectionMatrix();
-  // Match the T001 material column, with one action per physical stock.
-  const stocks=CME.library.map(board=>{
-    const button=document.createElement('button');
-    button.type='button';
-    button.className='btn light';
-    button.dataset.stock=board.id;
-    button.textContent=board.label.split(' \u00b7 ')[0];
-    button.title=board.label+' / '+board.liners;
-    button.onclick=()=>{if(board!==lastStock)choose(board);};
-    return button;
-  });
-  label.replaceChildren(info,details,status);
-  panel.replaceChildren(...stocks,bottom,label);
-  panel.style.width='150px';
-  panel.setAttribute('aria-label','Corrugated material');
-  panel.setAttribute('role','group');
+
   let model,finish,frame,closed=false;
   function render(){
     frame=0;
@@ -100,13 +113,7 @@ function open(adapter,dimensions) {
     floor.position.z=-board.thickness/2-.06;
     grid.position.z=floor.position.z+.02;
     surfaces.forEach((o,i)=>o.position.z=floor.position.z+surfaceOffsets[i]);
-    for(const button of stocks){
-      const selected=button.dataset.stock===board.id;
-      button.setAttribute('aria-pressed',String(selected));
-      button.style.boxShadow=selected?'inset 0 0 0 1.5px #793933':'';
-    }
-    details.textContent=board.thickness+' mm'+(board.provisional?' (temporary)':'');
-    status.textContent='Pitch '+board.pitchMm.map(n=>+n.toFixed(2)).join(' + ')+' mm';
+    showStock(board);
     pose();
   }
   range.oninput=()=>{pose();fit();};
@@ -138,5 +145,5 @@ function open(adapter,dimensions) {
   try {env.resize();choose();fit();observer.observe(stage);}
   catch(error){close();throw error;}
 }
-global.PacVuCMEStudio=Object.freeze({open});
+global.PacVuCMEStudio=Object.freeze({open,stockControls});
 })(window);

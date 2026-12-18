@@ -127,6 +127,7 @@ function getActiveSharedMailerEngine() {
   if (id === 'M004' && window.PacVuM004) return window.PacVuM004;
   if (id === 'M005' && window.PacVuM005) return window.PacVuM005;
   if (id === 'M006' && window.PacVuM006) return window.PacVuM006;
+  if (id === 'RP001') return window.PacVuRP001;
   if (id === 'R005' && window.PacVuR005) return window.PacVuR005;
   return null;
 }
@@ -843,7 +844,7 @@ function zoomAt(nextZoom) {
 // EXPORT SVG / DXF
 // ============================================================
 function buildExportSVG(cfg, eng) {
-  if (eng === 'mailer-source-cut' || eng === 'shipping-source-cut') return getActiveSharedMailerEngine().buildExportSVG(cfg);
+  if (eng === 'rrpbox' || eng === 'mailer-source-cut' || eng === 'shipping-source-cut') return getActiveSharedMailerEngine().buildExportSVG(cfg);
   if (eng === 'gable1') {
     return typeof window.GA001_buildExportSVG === 'function'
       ? window.GA001_buildExportSVG(cfg)
@@ -981,6 +982,7 @@ function buildExportSVG(cfg, eng) {
 }
 
 function buildDXF(cfg, eng) {
+  if (eng === 'rrpbox') return window.PacVuRP001.buildDXF(cfg);
   if (eng === 'shipping-source-cut') return window.PacVuR005.buildDXF(cfg);
   if (eng === 'gbox') return typeof M001_buildDXF === 'function' ? M001_buildDXF(cfg) : '';
   if (eng === 'gbox2') return typeof M002_buildDXF === 'function' ? M002_buildDXF(cfg) : '';
@@ -2190,7 +2192,7 @@ function bindAll() {
   setupMobileViewerLayout();
   ensureDimensionUnitControl();
 
-  fetch('./data/boxLibrary.json?v=20261019-r005-1')
+  fetch('./data/boxLibrary.json?v=20261213-rp001')
     .then(r => r.json())
     .then(data => {
       BOX_LIBRARY = data;

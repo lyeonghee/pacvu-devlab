@@ -176,5 +176,31 @@ function bindFaces(mesh, panel, contract, board, center, fluteAxis, shoulder) {
    geo.computeVertexNormals();geo.computeBoundingBox();geo.computeBoundingSphere();
  };
 }
-global.PacVuCME=Object.freeze({library,materials,bindFaces});
+// The assembly adapter already removes crease walls and builds rounded bridges.
+// Its indexed cut walls retain flat shape coordinates in source units.
+function coatAssembly(model,finish,board){
+ const scale=model.scale.x;
+ model.traverse(mesh=>{
+   if(!mesh.isMesh||mesh.userData.pacvuBrand)return;
+   const g=mesh.geometry,bridge=mesh.parent.name==='Physical paper crease surfaces';
+   if(!bridge&&!g.userData.physicalPaper)return;
+   mesh.material=finish.list;
+   if(g.userData.cmeStock===board.id)return;
+   const p=g.attributes.position;
+   const uv=new T.BufferAttribute(new Float32Array(p.count*2),2);
+   for(const group of g.groups){
+     if(bridge&&group.materialIndex>=2)group.materialIndex=0;
+     for(let i=group.start;i<group.start+group.count;i++){
+       const k=g.index?g.index.getX(i):i;
+       const x=p.getX(k)*scale,y=p.getY(k)*scale;
+       if(group.materialIndex===2)uv.setXY(k,x/board.repeat,p.getZ(k)*scale/board.thickness+.5);
+       else uv.setXY(k,x/135,-y/135);
+     }
+   }
+   if(g.attributes.uv)g.setAttribute('artworkUV',g.attributes.uv);
+   g.setAttribute('uv',uv);
+   g.userData.cmeStock=board.id;
+ });
+}
+global.PacVuCME=Object.freeze({library,materials,bindFaces,coatAssembly});
 })(window);

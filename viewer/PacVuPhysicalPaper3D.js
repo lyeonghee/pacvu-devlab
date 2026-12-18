@@ -528,7 +528,7 @@
       });
       creases.forEach(({ crease, distance, parentDistance, childDistance, angle }) => {
         if (distance < 1e-5) return;
-        creaseBridge(crease, distance, parentDistance, childDistance, angle);
+        if(!options.skipBridge?.(crease.relation.childId)) creaseBridge(crease, distance, parentDistance, childDistance, angle);
       });
       recordAdhesiveContacts(polygons);
       options.afterRebuild?.({ progress, paperThickness, polygons });
@@ -1089,7 +1089,7 @@
   // Explicit, opt-in adapter for existing assembly owners. SVG/2D, angular
   // schedules and the scene hierarchy remain owned by the template. All
   // thickness values exposed by this adapter are real millimetres.
-  function createAssemblyAdapter({THREE,renderer,model,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
+  function createAssemblyAdapter({THREE,renderer,model,maxBoardMm=.8,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
     const scale=model.scale.x;
     if(!(scale>0)||Math.abs(model.scale.y-scale)>1e-8||Math.abs(model.scale.z-scale)>1e-8)throw new Error('Physical assembly requires uniform source units');
     const saved=new Map(),pieces=new Map(),definitions=[];
@@ -1112,7 +1112,7 @@
       if(Math.abs(area2)<1e-8)throw new Error('Physical assembly: zero-area panel '+id);
       const directionCenter=new THREE.Vector3(cx/(3*area2),-cy/(3*area2),0);
       definitions.push({id,polygon,holes,localCreaseTrim:localCreasePanels.includes(id),exteriorUp:mesh.userData.pacvuExteriorUp===true});pieces.set(id,{mesh,flatCenter:new THREE.Vector3(),directionCenter});
-      saved.set(mesh,{geometry:mesh.geometry,position:mesh.position.clone()});
+      saved.set(mesh,{geometry:mesh.geometry,position:mesh.position.clone(),home:mesh.parent});
     }
     for(const b of bonds)if(b.bondedTarget)saved.set(b.bondedTarget,{geometry:b.bondedTarget.geometry,position:b.bondedTarget.position.clone()});
     const homes=hinges.map(h=>({h,position:h.object.position.clone(),framePosition:h.frame.position.clone()}));
@@ -1124,7 +1124,7 @@
     const originalBrands=[];model.traverse(o=>{if(o.userData.pacvuBrand)originalBrands.push([o,o.position.z]);});
     function resetOffsets(){
       for(const {h,position,framePosition}of homes){h.object.position.copy(position);h.frame.position.copy(framePosition);}
-      for(const [mesh,record]of saved)mesh.position.copy(record.position);
+      for(const [mesh,record]of saved)if(maxBoardMm<=.8||!record.home||mesh.parent===record.home)mesh.position.copy(record.position);
       for(const [brand,z]of originalBrands)brand.position.z=z;
     }
     function normal(mesh){return new THREE.Vector3(0,0,1).transformDirection(mesh.matrixWorld);}
@@ -1232,7 +1232,8 @@
     }
     const core=create({THREE,contract:{code:'assembly-adapter',panels:definitions,foldRelations:relations,adhesiveRelations:[]},pieces,frames:new Map(),hinges:runtimeHinges,root:model,center:{x:0,y:0},materials,whitePaperboard,
       clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),phase:(v,r)=>Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0]))),point:p=>new THREE.Vector3(p.x,-p.y,0),
-      initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:.8/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
+      skipBridge:id=>maxBoardMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
+      bendModel:maxBoardMm>.8?"developed-arc":undefined,initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:maxBoardMm/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
       beforeRebuild({progress}){
         resetOffsets();
         const localThickness=thicknessMm/scale;
@@ -1258,7 +1259,7 @@
     });
     function update(progress){currentProgress=progress;if(!enabled)return;try{core.setThickness(thicknessMm/scale);core.rebuild(progress);}catch(error){enabled=false;restore();throw error;}}
     function restore(){core.restore();resetOffsets();for(const [mesh,s]of saved)mesh.geometry=s.geometry;model.updateMatrixWorld(true);}
-    return {update,restore,setEnabled(value){enabled=!!value;if(enabled)update(currentProgress);else restore();},setThickness(value){const n=Number(value);if(!Number.isFinite(n))throw new Error('Paper thickness must be finite');thicknessMm=Math.max(.15,Math.min(.8,n));if(enabled)update(currentProgress);return thicknessMm;},
+    return {update,restore,setEnabled(value){enabled=!!value;if(enabled)update(currentProgress);else restore();},setThickness(value){const n=Number(value);if(!Number.isFinite(n))throw new Error('Paper thickness must be finite');thicknessMm=Math.max(.15,Math.min(maxBoardMm,n));if(enabled)update(currentProgress);return thicknessMm;},
       setMaterialMode(mode){core.setMaterialMode(mode,enabled);},get enabled(){return enabled;},get thickness(){return thicknessMm;},getDiagnostics(){return diagnostics.map(d=>({...d}));},
       dispose(){restore();core.dispose();whitePaperboard?.dispose();}};
   }
