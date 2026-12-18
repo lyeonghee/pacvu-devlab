@@ -1310,6 +1310,15 @@
         separate(['lid-front'],['front'],axis(0,-1,0),phase(.96,1));
         separate(dust,['front'],rear,phase(.96,1));
       }
+      if(boardId==='M006'){
+        // The internal pad is lowered as one part at 68–84 percent.
+        const pad=[...panels.keys()].filter(id=>id.startsWith('pad.'));
+        separate(pad,['base'],up,phase(.68,.84),pad);
+        separate(['pad.pad-back'],['back'],axis(0,-1,0),phase(.66,.76));
+        const lid=['lid','lid-front','lid-tab','lid-side-L','lid-side-R','lid-dust-L','lid-dust-R'];
+        separate(['lid'],['front','spine-L','spine-R','pad.pad-top'],up,phase(.90,.96),lid);
+
+      }
       // End of board clearance rules.
     }
     function seatClosures(progress){
