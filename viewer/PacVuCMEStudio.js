@@ -45,7 +45,11 @@ function stockControls(stage,choose){
   const status=document.createElement('span');
   status.style.cssText='font-size:10px;color:#555';
   // Match the T001 material column, with one action per physical stock.
-  const stocks=CME.library.map(board=>{
+  // M001's 5 mm lock slots cannot accept 6.5 mm double wall.
+  const available=panel.dataset.mailerControls==='M001'
+    ? CME.library.filter(board=>board.id!=='double-bc')
+    : CME.library;
+  const stocks=available.map(board=>{
     const button=document.createElement('button');
     button.type='button';
     button.className='btn light';
