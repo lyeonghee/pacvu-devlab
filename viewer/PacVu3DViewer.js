@@ -329,6 +329,34 @@
       grid.material.transparent = true;
       grid.material.opacity = THEME.grid.opacity;
     }
+    const shipping = renderer?.domElement.closest('[id$="3dModal"]');
+    if (/^r00[1-4]3dModal$/.test(shipping?.id)) {
+      // The shipping master adds its assembly after environment setup.
+      queueMicrotask(() => {
+        if (!shipping.isConnected) return;
+        const root = scene.children.find(o => o.isGroup && o.name.endsWith(' Assembly'));
+        const sun = scene.children.find(o => o.isDirectionalLight);
+        if (!root || !sun) return;
+        const extent = sun.shadow.camera.right;
+        const studio = global.PacVuWhiteStudio.create({
+          scene, camera: controls.object, controls, renderer, root, sun, floor, grid
+        });
+        Object.assign(sun.shadow.camera, {left:-extent, right:extent, top:extent, bottom:-extent, far:Math.max(1600, extent*8)});
+        sun.shadow.camera.updateProjectionMatrix();
+        const range = shipping.querySelector('.assembly-track + input');
+        const bounds = new THREE.Box3();
+        function alignFloor() {
+          const z = bounds.setFromObject(root, true).min.z - 2;
+          const delta = z - floor.position.z;
+          for (const surface of [floor, grid, studio.ground, studio.reflection]) surface.position.z += delta;
+        }
+        alignFloor();
+        range.addEventListener('input', alignFloor);
+        shipping.querySelector('[data-shadow]').addEventListener('click', () => studio.setShadows(floor.visible));
+        const dispose = renderer.dispose.bind(renderer);
+        renderer.dispose = () => { studio.dispose(); dispose(); };
+      });
+    }
   }
 
   function fitObject(object, camera, controls, view = 'iso') {
