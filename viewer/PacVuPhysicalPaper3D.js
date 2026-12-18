@@ -510,6 +510,16 @@
           parentDistance = Math.max(0, parentDistance);
           childDistance = Math.max(0, childDistance);
         }
+        // Leave a web between adjacent bends on narrow lock spines.
+        if(options.limitBoardTrim){
+          const a=crease.relation.axis.a,v=crease.sourceV;
+          const limit=id=>{
+            const c=pieces.get(id).directionCenter;
+            return .8*Math.abs((c.x-a.x)*v.x+(-c.y-a.y)*v.y);
+          };
+          parentDistance=Math.min(parentDistance,limit(crease.relation.parentId));
+          childDistance=Math.min(childDistance,limit(crease.relation.childId));
+        }
         if(!options.preserveVoids||angle>1e-7){
           trims.get(crease.relation.parentId).push({ crease, child: false, distance: parentDistance });
           trims.get(crease.relation.childId).push({ crease, child: true, distance: childDistance });
@@ -1232,7 +1242,7 @@
     }
     const core=create({THREE,contract:{code:'assembly-adapter',panels:definitions,foldRelations:relations,adhesiveRelations:[]},pieces,frames:new Map(),hinges:runtimeHinges,root:model,center:{x:0,y:0},materials,whitePaperboard,
       clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),phase:(v,r)=>Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0]))),point:p=>new THREE.Vector3(p.x,-p.y,0),
-      skipBridge:id=>maxBoardMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
+      limitBoardTrim:maxBoardMm>.8,skipBridge:id=>maxBoardMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
       bendModel:maxBoardMm>.8?"developed-arc":undefined,initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:maxBoardMm/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
       beforeRebuild({progress}){
         resetOffsets();
