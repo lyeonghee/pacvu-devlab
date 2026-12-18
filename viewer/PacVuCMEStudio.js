@@ -14,8 +14,8 @@ function open(adapter,dimensions) {
   const assembly=new T.Group();
   scene.add(assembly);
   const gridButton=modal.querySelector('[data-grid]');
-  gridButton.setAttribute('aria-pressed','false');
-  gridButton.textContent='Grid Off';
+  gridButton.setAttribute('aria-pressed','true');
+  gridButton.textContent='Grid On';
   const presentation=global.PacVuMailer3DControls.create({
     id:adapter.code,modal,stage,renderer,scene,camera,controls,getModel:()=>assembly
   });
@@ -25,24 +25,31 @@ function open(adapter,dimensions) {
   // Paperboard POC thickness does not describe a rated corrugated stock.
   const label=panel.querySelector('label');
   const info=document.createElement('span');
-  info.textContent='Corrugated material';
+  info.textContent='Board thickness';
   const details=document.createElement('span');
   const status=document.createElement('span');
-  status.style.cssText='font-size:10px;background:white;padding:6px;color:#555';
+  status.style.cssText='font-size:10px;color:#555';
   const surfaces=scene.children.filter(o=>o.userData.pacvuStudioSurface);
   const surfaceOffsets=surfaces.map(o=>o.position.z-floor.position.z);
   const span=3*Math.max(dimensions.W,dimensions.D,dimensions.H);
   Object.assign(sun.shadow.camera,{left:-span,right:span,top:span,bottom:-span});
   sun.shadow.camera.updateProjectionMatrix();
-  const pick=document.createElement('select');
-  pick.setAttribute('aria-label','Corrugated material');
-  pick.className='btn light';
-  for(const b of CME.library)pick.add(new Option(b.label,b.id));
-  pick.value=lastStock.id;
-  pick.style.cssText='width:100%;min-width:0;max-width:166px;font-size:11px';
-  label.replaceChildren(info,pick,details);
-  panel.replaceChildren(label,bottom,status);
-  panel.style.width='180px';
+  // Match the T001 material column, with one action per physical stock.
+  const stocks=CME.library.map(board=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='btn light';
+    button.dataset.stock=board.id;
+    button.textContent=board.label.split(' \u00b7 ')[0];
+    button.title=board.label+' / '+board.liners;
+    button.onclick=()=>{if(board!==lastStock)choose(board);};
+    return button;
+  });
+  label.replaceChildren(info,details,status);
+  panel.replaceChildren(...stocks,bottom,label);
+  panel.style.width='150px';
+  panel.setAttribute('aria-label','Corrugated material');
+  panel.setAttribute('role','group');
   let model,finish,frame,closed=false;
   function render(){
     frame=0;
@@ -83,24 +90,25 @@ function open(adapter,dimensions) {
     if(!model)return;
     assembly.remove(model.root);model.dispose();finish.dispose();
   }
-  function choose(){
-    const board=CME.library.find(b=>b.id===pick.value);
-    if(!board)return;
+  function choose(board=lastStock){
     const next=CME.materials(renderer,board);
     let rig;
     try {rig=adapter.build(dimensions,board,next.list);}
-    catch(error){next.dispose();pick.value=lastStock.id;throw error;}
+    catch(error){next.dispose();throw error;}
     release();model=rig;finish=next;lastStock=board;
     assembly.add(model.root);
     floor.position.z=-board.thickness/2-.06;
     grid.position.z=floor.position.z+.02;
     surfaces.forEach((o,i)=>o.position.z=floor.position.z+surfaceOffsets[i]);
-    details.textContent=board.liners;
-    status.textContent=board.thickness+' mm / '+board.pitchMm.map(n=>+n.toFixed(2)).join(' + ')+' mm pitch'+(board.provisional?' (temporary)':'');
-    pick.title=board.liners+(board.provisional?' \u00b7 Temporary thickness':' \u00b7 Demo reference');
+    for(const button of stocks){
+      const selected=button.dataset.stock===board.id;
+      button.setAttribute('aria-pressed',String(selected));
+      button.style.boxShadow=selected?'inset 0 0 0 1.5px #793933':'';
+    }
+    details.textContent=board.thickness+' mm'+(board.provisional?' (temporary)':'');
+    status.textContent='Pitch '+board.pitchMm.map(n=>+n.toFixed(2)).join(' + ')+' mm';
     pose();
   }
-  pick.onchange=choose;
   range.oninput=()=>{pose();fit();};
   modal.querySelectorAll('[data-view]').forEach(btn=>btn.onclick=()=>fit(btn.dataset.view));
   gridButton.addEventListener('click',redraw);
