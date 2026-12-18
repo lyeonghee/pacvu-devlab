@@ -512,7 +512,7 @@ function T001_getSpec(input) {
 }
 
 function T001_hasThumbNotch(spec) {
-  return spec.W < 100;
+  return root.PacVuFingerNotch?.resolve('T001', spec).enabled ?? (spec.W < 100);
 }
 if (window.PacVuExportHeader) {
   window.PacVuExportHeader.register('T001', context => {
@@ -560,10 +560,10 @@ function T001_createMapper(spec) {
   const grid = spec.grid;
   const notchHalfWidth = (678.397 - 627.373) * src.unitToMm / 2;
   const panelCenter = (grid.xSideLR + grid.xBackR) / 2;
-  const sx = T001_hasThumbNotch(spec)
+  const sx = spec.W < 100
     ? [src.xGlueL, src.xFrontL, src.xFrontR, src.xSideLR, 627.373, 678.397, src.xBackR, src.xSideRR]
     : [src.xGlueL, src.xFrontL, src.xFrontR, src.xSideLR, src.xBackR, src.xSideRR];
-  const tx = T001_hasThumbNotch(spec)
+  const tx = spec.W < 100
     ? [grid.xGlueL, grid.xFrontL, grid.xFrontR, grid.xSideLR, panelCenter - notchHalfWidth, panelCenter + notchHalfWidth, grid.xBackR, grid.xSideRR]
     : [grid.xGlueL, grid.xFrontL, grid.xFrontR, grid.xSideLR, grid.xBackR, grid.xSideRR];
   const sy = [src.yTop, src.yLidFold, src.yBodyTop, src.yBodyBottom, src.yBottomLockBend, src.yBottomLockEnd];
@@ -1205,6 +1205,7 @@ function T001_isThumbNotchCutElement(el) {
 function T001_transformThumbNotchElement(el, mapper, spec) {
   const fixedMapper = {
     point(x, y) {
+      if (mapper.notchPoint) return mapper.notchPoint(x,y);
       return {
         x: mapper.x(x),
         y: spec.grid.yBodyTop + (y - spec.source.yBodyTop) * spec.source.unitToMm
@@ -1268,7 +1269,8 @@ function T001_boundsFromElements(elements) {
 function T001_getLayout(W, D, H, sourceSvg) {
   const spec = T001_getSpec({ W, D, H });
   const coordinateContract = T001_validateCoordinateContract(spec);
-  const mapper = T001_createMapper(spec);
+  const baseMapper = T001_createMapper(spec);
+  const mapper = root.PacVuFingerNotch?.cutMapper('T001', spec, spec.grid, baseMapper) ?? baseMapper;
   const sourceElements = T001_extractSourceElements(sourceSvg);
   const sourceCutElements = sourceElements.cutElements
     .filter(el => !T001_isAuxiliaryCutElement(el))

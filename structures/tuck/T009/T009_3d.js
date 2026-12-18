@@ -493,7 +493,7 @@
 
     return {
       contract,
-      signature: [C.W, C.D, C.H].join(':'),
+      signature: [C.W, C.D, C.H, global.PacVuFingerNotch?.signature('T009', C)].join(':'),
       open(state) {
         modal.classList.add('open');
         const target = state === 'flat' ? 0 : state === 'fold' ? contract.states.fold : state === 'closed' ? 1 : Number(slider.value) / 100;
@@ -535,7 +535,7 @@
   let master = null;
   function open(state, input) {
     const cfg = input || (typeof global.getCfgT009 === 'function' ? global.getCfgT009() : { W: 99, D: 59, H: 256 });
-    const signature = [cfg.W, cfg.D, cfg.H].join(':');
+    const signature = [cfg.W, cfg.D, cfg.H, global.PacVuFingerNotch?.signature('T009', cfg)].join(':');
     if (!master || master.signature !== signature) {
       master?.destroy();
       master = createMaster(cfg);

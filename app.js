@@ -1287,8 +1287,8 @@ const PACVU_TEMPLATE_RULES = {
     kicker: 'ⓘ Auto Rule',
     name: 'Thumb Notch',
     descriptions: [
-      'Visible when W < 100 mm',
-      'Hidden when W ≥ 100 mm'
+      'Default ON when W < 100 mm',
+      'Default OFF when W ≥ 100 mm'
     ]
   },
   bbox2: {
@@ -1486,6 +1486,12 @@ function ensurePacVuInfoPanel() {
     '<div class="pacvu-template-rule-section" id="pacvuTemplateRuleSection">',
     '<div class="pacvu-template-rule-label">Template Rule</div>',
     '<div class="pacvu-info-rule" id="pacvuTemplateRuleContent"></div>',
+    '<div id="fingerNotchCard" class="upper-tuck-customize" hidden>',
+    '<label><span>Finger notch</span><select id="fingerEnabled"><option value="on">ON</option><option value="off">OFF</option></select></label>',
+    '<label><span>Notch size</span><select id="fingerMode"><option value="auto">Auto</option><option value="custom">Custom</option></select></label>',
+    '<label><span>Width (mm)</span><input id="fingerWidth" type="number" step="any" min="0.1"></label>',
+    '<label><span>Depth (mm)</span><input id="fingerDepth" type="number" step="any" min="0.1"></label>',
+    '</div>',
     '<div class="upper-tuck-card" id="upperTuckCard" hidden>',
     '<div class="upper-tuck-status">Upper Tuck: <strong id="upperTuckStatus">Auto</strong></div>',
     '<button type="button" class="upper-tuck-customize-button" id="upperTuckCustomizeButton" aria-expanded="false">Customize Upper Tuck</button>',
@@ -1507,6 +1513,21 @@ function ensurePacVuInfoPanel() {
     const toolbarButton = document.getElementById('mockup3dBtn');
     if (toolbarButton && !toolbarButton.disabled) toolbarButton.click();
   });
+  panel.querySelector('#fingerNotchCard').addEventListener('input', event => {
+    const id = getSelectedUpperTuckTemplateId();
+    const field = event.target;
+    const key = {fingerEnabled:'enabled', fingerMode:'mode', fingerWidth:'width', fingerDepth:'depth'}[field.id];
+    if (!key) return;
+    let value = field.value;
+    if (key === 'enabled') value = value === 'on';
+    if (field.type === 'number') {
+      if (!field.validity.valid || !value) return;
+      value = field.valueAsNumber;
+    }
+    PacVuFingerNotch.set(id, {[key]:value});
+    render(true, 'finger-notch');
+  });
+  panel.querySelector('#fingerNotchCard').addEventListener('focusout', () => updateFingerNotchUi(true));
   panel.querySelector('#upperTuckCustomizeButton')?.addEventListener('click', event => {
     const region = panel.querySelector('#upperTuckCustomize');
     const expanded = Boolean(region?.hidden);
@@ -1656,7 +1677,28 @@ function getSelectedUpperTuckTemplateId() {
   }[selectedBoxMeta.engineKey] || '';
 }
 
+function updateFingerNotchUi(force = false) {
+  const card = document.getElementById('fingerNotchCard');
+  if (!card) return;
+  const id = getSelectedUpperTuckTemplateId();
+  card.hidden = id !== 'T001' && id !== 'T009';
+  if (card.hidden) return;
+  const rule = PacVuFingerNotch.resolve(id, id === 'T001' ? getCfgT001() : getCfgT009());
+  card.querySelector('#fingerEnabled').value = rule.enabled ? 'on' : 'off';
+  card.querySelector('#fingerMode').value = rule.mode;
+  for (const row of card.querySelectorAll('label:not(:first-child)'))
+    row.style.display = rule.enabled ? '' : 'none';
+  for (const key of ['Width','Depth']) {
+    const input = card.querySelector('#finger'+key);
+    input.disabled = rule.mode === 'auto';
+    input.max = rule['max'+key];
+    if (force || document.activeElement !== input)
+      input.value = Number(rule[key.toLowerCase()].toFixed(3));
+  }
+}
+
 function updateUpperTuckCustomizeUi() {
+  updateFingerNotchUi();
   const card = document.getElementById('upperTuckCard');
   const templateId = getSelectedUpperTuckTemplateId();
   if (!card) return;

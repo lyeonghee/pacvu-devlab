@@ -170,3 +170,44 @@
   });
   root.PacVuTuck2DVisualCommon=Object.freeze({resolveScreenStyle,applyRendererResponsive});
 })(typeof window!=='undefined'?window:globalThis);
+
+// Only the two approved thumb cuts use this rule. Keep each template's edits separate.
+globalThis.PacVuFingerNotch = (() => {
+  const settings = new Map();
+  function resolve(id, {W,H}) {
+    const state = settings.get(id) || {};
+    const maxWidth = Math.max(0.1, W - 2);
+    const maxDepth = Math.max(0.1, H - 1);
+    const autoWidth = Math.min(18, W / 2, maxWidth);
+    const autoDepth = Math.min(autoWidth * 8 / 18, maxDepth);
+    const mode = state.mode || 'auto';
+    const custom = mode === 'custom';
+    const width = custom ? Math.min(state.width ?? autoWidth, maxWidth) : autoWidth;
+    const depth = custom ? Math.min(state.depth ?? autoDepth, maxDepth) : autoDepth;
+    return {enabled: state.enabled ?? (W < 100), mode, width, depth, maxWidth, maxDepth};
+  }
+  function set(id, patch) {
+    settings.set(id, {...settings.get(id), ...patch});
+  }
+  // Move only the two cut endpoints. The original mapper still owns the bottom locks.
+  function cutMapper(id, spec, grid, mapper) {
+    const rule = resolve(id, spec);
+    if (!rule.enabled) return mapper;
+    const [left, top, rise] = id === 'T001' ? [627.373,309.538,22.678] : [832.118,535.597,22.677];
+    const center = (grid.xSideLR + grid.xBackR) / 2;
+    const xAt = x => center + (x - left - 25.512) * rule.width / 51.024;
+    return {...mapper,
+      point(x,y) {
+        if (Math.abs(y-top)<0.005 && (Math.abs(x-left)<0.005 || Math.abs(x-left-51.024)<0.005))
+          return {x:xAt(x), y:grid.yBodyTop};
+        return mapper.point(x,y);
+      },
+      notchPoint(x,y) { return {x:xAt(x), y:grid.yBodyTop+(y-top)*rule.depth/rise}; }
+    };
+  }
+  function signature(id, spec) {
+    const r = resolve(id, spec);
+    return r.enabled ? [r.width,r.depth].join(':') : 'off';
+  }
+  return {resolve, set, cutMapper, signature};
+})();

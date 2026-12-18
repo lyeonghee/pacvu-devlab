@@ -117,7 +117,7 @@ function T001_getSpec(input) {
 }
 
 function T001_hasThumbNotch(spec) {
-  return spec.W < 100;
+  return globalThis.PacVuFingerNotch?.resolve('T001', spec).enabled ?? (spec.W < 100);
 }
 if (window.PacVuExportHeader) {
   window.PacVuExportHeader.register('T001', context => {
