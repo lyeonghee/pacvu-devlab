@@ -510,6 +510,16 @@
           parentDistance = Math.max(0, parentDistance);
           childDistance = Math.max(0, childDistance);
         }
+        // Leave a web between adjacent bends on narrow lock spines.
+        if(options.limitBoardTrim){
+          const a=crease.relation.axis.a,v=crease.sourceV;
+          const limit=id=>{
+            const c=pieces.get(id).directionCenter;
+            return .8*Math.abs((c.x-a.x)*v.x+(-c.y-a.y)*v.y);
+          };
+          parentDistance=Math.min(parentDistance,limit(crease.relation.parentId));
+          childDistance=Math.min(childDistance,limit(crease.relation.childId));
+        }
         if(!options.preserveVoids||angle>1e-7){
           trims.get(crease.relation.parentId).push({ crease, child: false, distance: parentDistance });
           trims.get(crease.relation.childId).push({ crease, child: true, distance: childDistance });
@@ -528,7 +538,7 @@
       });
       creases.forEach(({ crease, distance, parentDistance, childDistance, angle }) => {
         if (distance < 1e-5) return;
-        creaseBridge(crease, distance, parentDistance, childDistance, angle);
+        if(!options.skipBridge?.(crease.relation.childId)) creaseBridge(crease, distance, parentDistance, childDistance, angle);
       });
       recordAdhesiveContacts(polygons);
       options.afterRebuild?.({ progress, paperThickness, polygons });
@@ -1089,7 +1099,7 @@
   // Explicit, opt-in adapter for existing assembly owners. SVG/2D, angular
   // schedules and the scene hierarchy remain owned by the template. All
   // thickness values exposed by this adapter are real millimetres.
-  function createAssemblyAdapter({THREE,renderer,model,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
+  function createAssemblyAdapter({THREE,renderer,model,boardId=null,mailerPocket=false,maxBoardMm=.8,panels,hinges,bonds=[],voids=[],insertions=[],locks=[],slots=[],anchoredPanels=[],layerOrder=[],layerConstraints=[],closureClearances=[],preserveSourceEdge=false,localCreasePanels=[],sourceThickness=.18}){
     const scale=model.scale.x;
     if(!(scale>0)||Math.abs(model.scale.y-scale)>1e-8||Math.abs(model.scale.z-scale)>1e-8)throw new Error('Physical assembly requires uniform source units');
     const saved=new Map(),pieces=new Map(),definitions=[];
@@ -1112,7 +1122,7 @@
       if(Math.abs(area2)<1e-8)throw new Error('Physical assembly: zero-area panel '+id);
       const directionCenter=new THREE.Vector3(cx/(3*area2),-cy/(3*area2),0);
       definitions.push({id,polygon,holes,localCreaseTrim:localCreasePanels.includes(id),exteriorUp:mesh.userData.pacvuExteriorUp===true});pieces.set(id,{mesh,flatCenter:new THREE.Vector3(),directionCenter});
-      saved.set(mesh,{geometry:mesh.geometry,position:mesh.position.clone()});
+      saved.set(mesh,{geometry:mesh.geometry,position:mesh.position.clone(),home:mesh.parent});
     }
     for(const b of bonds)if(b.bondedTarget)saved.set(b.bondedTarget,{geometry:b.bondedTarget.geometry,position:b.bondedTarget.position.clone()});
     const homes=hinges.map(h=>({h,position:h.object.position.clone(),framePosition:h.frame.position.clone()}));
@@ -1124,7 +1134,7 @@
     const originalBrands=[];model.traverse(o=>{if(o.userData.pacvuBrand)originalBrands.push([o,o.position.z]);});
     function resetOffsets(){
       for(const {h,position,framePosition}of homes){h.object.position.copy(position);h.frame.position.copy(framePosition);}
-      for(const [mesh,record]of saved)mesh.position.copy(record.position);
+      for(const [mesh,record]of saved)if(thicknessMm<=.8||!record.home||mesh.parent===record.home)mesh.position.copy(record.position);
       for(const [brand,z]of originalBrands)brand.position.z=z;
     }
     function normal(mesh){return new THREE.Vector3(0,0,1).transformDirection(mesh.matrixWorld);}
@@ -1147,6 +1157,9 @@
         if(!weight)continue;
         const half=state.slot.width/2-thicknessMm/(2*scale)-.001/scale;
         if(half<0)continue; // The diagnostic below reports an impossible stock/slot fit.
+        // A rotating double fold projects its tip far across the floor.
+        // Only seat the tab laterally once its two hinges are upright.
+        if(mailerPocket&&thicknessMm>.8&&angle<Math.PI/2-1e-6)continue;
         const offset=state.hit.x-relation.targetPosition.x,dx=Math.max(-half,Math.min(half,offset))-offset;
         // Keep the tab spanning both stock faces when resized hinge offsets
         // place its heel below the base. Preserve its original insertion depth
@@ -1204,6 +1217,57 @@
       }
       diagnostics=[...side.values()].map(entry=>({kind:'layer',from:entry.a.id,to:entry.b.id,gapMm:clearance(entry)-thicknessMm}));
     }
+    // M001 has two insert layers between the lock and the moving lid.
+    // Work in the base frame and recompute from the source pose on every update.
+    function seatMailerPocket(progress){
+      if(progress<=.38)return;
+      const base=panels.get('base'),t=thicknessMm/scale;
+      const smooth=(a,b)=>{const u=Math.max(0,Math.min(1,(progress-a)/(b-a)));return u*u*(3-2*u);};
+      const shift=(mesh,x,z=0)=>moveWorld(mesh,new THREE.Vector3(x,0,z).applyQuaternion(base.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(scale));
+      for(const [side,sign] of [['Left',-1],['Right',1]]){
+        const lock=panels.get('bottomLockFlap'+side);
+        const relation=insertions.find(r=>r.movingPanelId===lock.name);
+        const slot=slots.find(s=>s.id===relation?.slotId);
+        if(!slot)continue;
+        const limit=sign*relation.targetPosition.x-Math.max(0,(slot.width-t)/2-.001/scale);
+        const bounds=mesh=>{
+          const m=base.matrixWorld.clone().invert().multiply(mesh.matrixWorld);
+          const n=new THREE.Vector3().setFromMatrixColumn(m,2);
+          let lo=Infinity,hi=-Infinity,bottom=Infinity;
+          for(const p of definitions.find(d=>d.id===mesh.name).polygon){
+            const v=new THREE.Vector3(p.x,-p.y,0).applyMatrix4(m);
+            lo=Math.min(lo,sign*v.x);hi=Math.max(hi,sign*v.x);bottom=Math.min(bottom,v.z);
+          }
+          return {mid:(lo+hi)/2,outer:hi+Math.abs(n.x)*t/2,bottom:bottom-Math.abs(n.z)*t/2};
+        };
+        const seated=smooth(.38,.46);
+        const place=(id,x,weight)=>{
+          const mesh=panels.get(id+side);
+          shift(mesh,sign*(x-bounds(mesh).mid)*weight);
+        };
+        place('sidePanel',limit+2*t,seated);
+        for(const id of ['frontInsertFlap','backInsertFlap'])place(id,limit+t,seated);
+        if(progress>=.50){
+          const b=bounds(lock);
+          const lift=Math.max(0,t/2-b.bottom)*(1-smooth(.55,.56));
+          // Oversize stock cannot enter the slot. Keep the preview centred
+          // and retain negative clearance in the insertion diagnostics.
+          const dx=t>slot.width&&progress>=.56?limit-b.mid:Math.min(0,limit+t/2-b.outer);
+          shift(lock,sign*dx*smooth(.50,.53),lift);
+        }
+        const lift=progress>.70?Math.max(0,t/2-bounds(panels.get('lidSideFlap'+side)).bottom):0;
+        if(lift&&side==='Left'){
+          shift(panels.get('lid'),0,lift);
+          shift(panels.get('lidFront'),0,lift);
+        }
+        for(const [id,layer,start,end] of [['lidSideFlap',1,.69,.75],['lidDustFlap',2,.76,.84]]){
+          if(progress<=start)continue;
+          const mesh=panels.get(id+side),b=bounds(mesh);
+          const dx=Math.min(0,limit-(layer-.5)*t-b.outer)*smooth(start,end);
+          shift(mesh,sign*dx,Math.max(lift,t/2-b.bottom));
+        }
+      }
+    }
     function closureBounds(id,axis){
       const bond=bonds.find(b=>b.bondedTarget?.name===id),mesh=bond?.bondedTarget||panels.get(id);
       if(!mesh?.visible)return null;
@@ -1212,6 +1276,82 @@
       const projections=definition.polygon.map(p=>mesh.localToWorld(new THREE.Vector3(p.x,-p.y,0)).dot(axis));
       const half=thicknessMm*Math.abs(normal(mesh).dot(axis))/2;
       return {min:Math.min(...projections)-half,max:Math.max(...projections)+half};
+    }
+    // Only translate the preview pieces. The source contours and axes stay fixed.
+    function seatBoard(progress){
+      if(!boardId||thicknessMm<=.8)return;
+      const axis=(x,y,z)=>new THREE.Vector3(x,y,z).transformDirection(model.matrixWorld);
+      const up=axis(0,0,1),rear=axis(0,1,0);
+      const phase=(a,b)=>{const u=Math.max(0,Math.min(1,(progress-a)/(b-a)));return u*u*(3-2*u);};
+      function separate(moving,fixed,dir,weight=1,group=moving,limit=thicknessMm*2){
+        if(!weight)return;
+        const edges=ids=>ids.map(id=>closureBounds(id,dir)).filter(Boolean);
+        const gap=Math.max(...edges(fixed).map(b=>b.max))-Math.min(...edges(moving).map(b=>b.min));
+        if(gap>0)for(const id of group)moveWorld(panels.get(id),dir.clone().multiplyScalar(Math.min(gap,limit)*weight));
+      }
+      if(boardId==='M002'){
+        const wings=['lidSideFlapLeft','lidSideFlapRight','lidDustFlapLeft','lidDustFlapRight'];
+        separate(['lid'],['front'],up,phase(.84,.90),['lid','lidFront',...wings]);
+        separate(wings,['front'],rear,phase(.97,1));
+      }
+      if(boardId==='M003'){
+        for(const [side,end,sign] of [['Left','L',-1],['Right','R',1]]){
+          separate(['lidSideFlap'+side],['lid','f-7-inner-fold-'+end],axis(sign,0,0),phase(.78,.88));
+          separate(['f-7-inner-fold-'+end],['front'],up,phase(.78,.88));
+        }
+        separate(['lid'],['f-7-inner-fold-L','f-7-inner-fold-R','A-Glue-out-L','A-Glue-out-R'],up,phase(.84,.88),['lid','lidSideFlapLeft','lidSideFlapRight','dustFront']);
+      }
+      if(boardId==='M004'||boardId==='M005'){
+        // Their lid side returns reach the floor before the front flap closes.
+        const wings=['lid-side-L','lid-side-R'],dust=['lid-dust-L','lid-dust-R'];
+        const lid=['lid','lid-front',...wings,...dust];
+        separate(wings,['base'],up,phase(.80,.90),lid,Math.max(8,thicknessMm*2));
+        separate(['lid'],['front','spine-L','spine-R'],up,phase(.85,.90),lid);
+        separate(['lid-front'],['front'],axis(0,-1,0),phase(.96,1));
+        separate(dust,['front'],rear,phase(.96,1));
+      }
+      if(boardId==='M006'){
+        // The internal pad is lowered as one part at 68–84 percent.
+        const pad=[...panels.keys()].filter(id=>id.startsWith('pad.'));
+        separate(pad,['base'],up,phase(.68,.84),pad);
+        separate(['pad.pad-back'],['back'],axis(0,-1,0),phase(.66,.76));
+        const lid=['lid','lid-front','lid-tab','lid-side-L','lid-side-R','lid-dust-L','lid-dust-R'];
+        separate(['lid'],['front','spine-L','spine-R','pad.pad-top'],up,phase(.90,.96),lid);
+
+      }
+      if(boardId==='R005'){
+        // Local sheet +Z points into the carton even through its final stand.
+        const short=['top-sideL','bottom-sideL','top-sideR','bottom-sideR'];
+        separate(short,['base'],up,phase(.28,.33));
+        separate(['top-sideR','bottom-sideR'],['glue'],axis(-1,0,0),phase(.30,.39));
+        separate(['top-back','bottom-back'],['base'],up,phase(.60,.66));
+        separate(['bottom-back'],['sideL','sideR'],axis(0,-1,0),phase(.60,.66));
+        separate(['bottom-sideL','bottom-sideR'],['bottom-back'],rear,phase(.60,.66));
+        // Keep the seated stack below the rear wall, including the inner
+        // leaves that reach the end of its slot on the thin and double stocks.
+        separate(['bottom-sideL','bottom-sideR'],['back'],axis(0,-1,0),phase(.60,.66),
+          ['bottom-sideL','bottom-sideR','bottom-back']);
+        separate(['bottom-base'],['bottom-back'],axis(0,-1,0),phase(.86,.92));
+      }
+      if(boardId==='RP001'){
+        // During the auto-lock press the tube collapses into two opposed
+        // stacks. The ear changes owner at 61.2%, so seat its mesh last.
+        const weight=phase(.60,.61)*(1-phase(.612,.62));
+        if(weight){
+          const origin=closureBounds('base',up);
+          const mid=(origin.min+origin.max)/2;
+          const levels={right:0,front:4,left:4,glue:1,rearBottom:1,
+            rightBottom:1,frontBottom:3,leftBottom:3,rearEar:2,frontEar:2};
+          for(const [id,level] of Object.entries(levels)){
+            const b=closureBounds(id,up);
+            if(!b)continue;
+            const delta=mid+level*(thicknessMm+.02)-(b.min+b.max)/2;
+            const limit=6*thicknessMm;
+            moveWorld(panels.get(id),up.clone().multiplyScalar(Math.max(-limit,Math.min(limit,delta))*weight));
+          }
+        }
+      }
+      // End of board clearance rules.
     }
     function seatClosures(progress){
       for(const relation of closureClearances){
@@ -1232,7 +1372,8 @@
     }
     const core=create({THREE,contract:{code:'assembly-adapter',panels:definitions,foldRelations:relations,adhesiveRelations:[]},pieces,frames:new Map(),hinges:runtimeHinges,root:model,center:{x:0,y:0},materials,whitePaperboard,
       clamp:(v,a,b)=>Math.max(a,Math.min(b,v)),phase:(v,r)=>Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0]))),point:p=>new THREE.Vector3(p.x,-p.y,0),
-      initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:.8/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
+      get limitBoardTrim(){return thicknessMm>.8;},skipBridge:id=>thicknessMm>.8&&panels.get(id).parent!==saved.get(panels.get(id)).home,
+      get bendModel(){return thicknessMm>.8?"developed-arc":undefined;},initialThickness:sourceThickness,minThickness:.15/scale,maxThickness:maxBoardMm/scale,thicknessPrecision:1e6,preserveVoids:true,preserveSourceEdge,worldUnitsPerSourceUnit:scale,materialSets:{existing:materials,white:whitePaperboard?.materials||materials},
       beforeRebuild({progress}){
         resetOffsets();
         const localThickness=thicknessMm/scale;
@@ -1240,7 +1381,7 @@
         for(const [brand,z]of originalBrands)brand.position.z=z-(localThickness-sourceThickness)/2;
         model.updateMatrixWorld(true);const pinned=seatInsertions();
         diagnostics=[];seatClosures(progress);const closureDiagnostics=diagnostics;
-        seatLayers(pinned);diagnostics.push(...closureDiagnostics);
+        seatLayers(pinned);if(mailerPocket&&thicknessMm>.8)seatMailerPocket(progress);seatBoard(progress);diagnostics.push(...closureDiagnostics);
       },afterRebuild(){
         for(const bond of bonds){if(!bond.bondedTarget)continue;bond.bondedTarget.geometry=bond.target.geometry;
           if(!bond.bondedTarget.visible)continue;
@@ -1258,7 +1399,7 @@
     });
     function update(progress){currentProgress=progress;if(!enabled)return;try{core.setThickness(thicknessMm/scale);core.rebuild(progress);}catch(error){enabled=false;restore();throw error;}}
     function restore(){core.restore();resetOffsets();for(const [mesh,s]of saved)mesh.geometry=s.geometry;model.updateMatrixWorld(true);}
-    return {update,restore,setEnabled(value){enabled=!!value;if(enabled)update(currentProgress);else restore();},setThickness(value){const n=Number(value);if(!Number.isFinite(n))throw new Error('Paper thickness must be finite');thicknessMm=Math.max(.15,Math.min(.8,n));if(enabled)update(currentProgress);return thicknessMm;},
+    return {update,restore,setEnabled(value){enabled=!!value;if(enabled)update(currentProgress);else restore();},setThickness(value){const n=Number(value);if(!Number.isFinite(n))throw new Error('Paper thickness must be finite');thicknessMm=Math.max(.15,Math.min(maxBoardMm,n));if(enabled)update(currentProgress);return thicknessMm;},
       setMaterialMode(mode){core.setMaterialMode(mode,enabled);},get enabled(){return enabled;},get thickness(){return thicknessMm;},getDiagnostics(){return diagnostics.map(d=>({...d}));},
       dispose(){restore();core.dispose();whitePaperboard?.dispose();}};
   }

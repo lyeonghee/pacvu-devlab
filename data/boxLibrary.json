@@ -291,7 +291,50 @@
   {
     "categoryKey": "rigid",
     "categoryLabel": "05 Rigid Box",
-    "items": []
+    "items": [
+      {
+        "label": "RB001 기본 상하박스",
+        "koreanName": "기본 상하박스",
+        "fefcoCode": "RB001",
+        "engineKey": "rb001",
+        "variantKey": "RB001",
+        "sizeMode": "parametric",
+        "allowResize": true,
+        "defaultDims": {
+          "W": 180,
+          "D": 230,
+          "H": 60
+        }
+      },
+      {
+        "label": "RB001-1 상짝",
+        "koreanName": "상짝",
+        "fefcoCode": "RB001",
+        "engineKey": "rb001",
+        "variantKey": "RB001-1",
+        "sizeMode": "parametric",
+        "allowResize": true,
+        "defaultDims": {
+          "W": 180,
+          "D": 230,
+          "H": 60
+        }
+      },
+      {
+        "label": "RB001-2 하짝",
+        "koreanName": "하짝",
+        "fefcoCode": "RB001",
+        "engineKey": "rb001",
+        "variantKey": "RB001-2",
+        "sizeMode": "parametric",
+        "allowResize": true,
+        "defaultDims": {
+          "W": 180,
+          "D": 230,
+          "H": 60
+        }
+      }
+    ]
   },
   {
     "categoryKey": "sleeve_slide",

@@ -463,7 +463,11 @@ function render(forceFit = false, visualReason = 'initial-render') {
   updateUpperTuckCustomizeUi();
   if (eng !== 'gbox' && eng !== 'gbox2' && eng !== 'gbox3' && eng !== 'bbox' && eng !== 'bbox2' && eng !== 'bbox3' && eng !== 'bbox4' && eng !== 'bbox5' && eng !== 'bbox6' && eng !== 'bbox7' && eng !== 'bbox8' && eng !== 'bbox9' && eng !== 'bbox11' && eng !== 'bbox10' && eng !== 'tr001' && eng !== 'tr002' && eng !== 'tr003') updateT001DielineSizeInfo(null);
 
-  if (getActiveSharedMailerEngine()) {
+  if (eng === 'rb001') {
+    const layout = RB001_reviewLayout(selectedBoxMeta.variantKey);
+    svgStr = RB001_renderSVG(layout, state);
+    updateT001DielineSizeInfo(layout);
+  } else if (getActiveSharedMailerEngine()) {
     svgStr = getActiveSharedMailerEngine().renderSVG(getCfg(), state);
     updateT001DielineSizeInfo(getActiveSharedMailerEngine().getLayout(getCfg()));
   } else if (eng === 'gbox') {
@@ -702,9 +706,12 @@ function fitToScreen(visualReason = 'fit') {
     if (!hr.width || !hr.height) return;
 
     // bounds 계산 — engine별
-    let bounds;
+    let bounds, rbLayout;
     const eng = selectedBoxMeta.engineKey;
-    if (getActiveSharedMailerEngine()) {
+    if (eng === 'rb001') {
+      rbLayout = RB001_reviewLayout(selectedBoxMeta.variantKey);
+      bounds = rbLayout.bounds;
+    } else if (getActiveSharedMailerEngine()) {
       bounds = getActiveSharedMailerEngine().getLayout(getCfg()).bounds;
     } else if (eng === 'gbox') {
       const layout = M001_getLayout(getCfg());
@@ -828,6 +835,14 @@ function fitToScreen(visualReason = 'fit') {
     const scaleX = (hr.width  - pad*2) / bounds.width;
     const scaleY = (hr.height - pad*2) / bounds.height;
     const scale  = Math.min(scaleX, scaleY);
+    if (rbLayout && state.showDims) {
+      const {W,D,H} = BOX_LIBRARY.find(c => c.categoryKey === 'tuck').items
+        .find(item => item.variantKey === 'T001').defaultDims;
+      const master = window.PacVuTemplateCore.T001.getLayout(W,D,H);
+      const masterScale = Math.min((hr.width-pad*2)/master.bounds.width,
+        (hr.height-pad*2)/master.bounds.height);
+      if (masterScale > 0 && scale > 0) RB001_fitOverall(sv, rbLayout, master, masterScale/scale);
+    }
     const vbW    = hr.width  / scale;
     const vbH    = hr.height / scale;
     const contentCX = bounds.minX + bounds.width  / 2;
@@ -1127,6 +1142,7 @@ function initBoxLibrarySelect() {
 }
 
 function _applySelectedBox(item, opt, cat) {
+  const keepRBSize = item.engineKey === 'rb001' && selectedBoxMeta.engineKey === 'rb001';
   selectedBoxMeta = {
     categoryKey: cat?.categoryKey || item.categoryKey || '',
     engineKey:   item.engineKey,
@@ -1145,7 +1161,7 @@ function _applySelectedBox(item, opt, cat) {
   const defaults = isSSeriesSelection(selectedBoxMeta)
     ? getSelectedProductDefaults(selectedBoxMeta)
     : item.defaultDims;
-  if (defaults) {
+  if (defaults && !keepRBSize) {
     const dW = document.getElementById('baseW');
     const dD = document.getElementById('baseD');
     const dH = document.getElementById('panelH');
@@ -1619,15 +1635,16 @@ function updateT001DielineSizeInfo(layout) {
   const standardSizes = info.querySelector('.pacvu-info-sizes');
   const componentSizes = info.querySelector('#pacvuComponentSizes');
   const isS001Layout = layout.engineKey === 'sSeries' && layout.componentMetrics;
-  const isS001Assembly = isS001Layout && selectedBoxMeta.variantKey === 'S001';
+  const rbSet = layout.engineKey === 'rb001' && layout.parts.length === 2;
+  const showComponents = rbSet || (isS001Layout && selectedBoxMeta.variantKey === 'S001');
   const unitScale = isS001Layout && typeof S001_UNIT_PER_MM !== 'undefined' ? S001_UNIT_PER_MM : 1;
-  if (standardSizes) standardSizes.hidden = isS001Assembly;
-  if (componentSizes) componentSizes.hidden = !isS001Assembly;
-  if (isS001Assembly && componentSizes) {
+  if (standardSizes) standardSizes.hidden = showComponents;
+  if (componentSizes) componentSizes.hidden = !showComponents;
+  if (showComponents && componentSizes) {
     const formatComponent = bounds => units
       ? units.formatSize(bounds.width / unitScale, bounds.height / unitScale)
       : `${bounds.width / unitScale} × ${bounds.height / unitScale} mm`;
-    const rows = [
+    const rows = rbSet ? layout.parts.map(part => [part.label, part]) : [
       ['Outer Sleeve', layout.componentMetrics.outerSleeve],
       ['Inner Tray', layout.componentMetrics.innerTray],
       ['Insert Pad', layout.componentMetrics.insertPad]
@@ -2174,7 +2191,7 @@ function bindAll() {
   setupMobileViewerLayout();
   ensureDimensionUnitControl();
 
-  fetch('./data/boxLibrary.json?v=t011-local')
+  fetch('./data/boxLibrary.json?v=rb001')
     .then(r => r.json())
     .then(data => {
       BOX_LIBRARY = data;
@@ -2196,6 +2213,15 @@ function bindAll() {
       let valueMm = window.PacVuUnits
         ? window.PacVuUnits.toMillimeters(input.value)
         : parseFloat(input.value);
+      if (selectedBoxMeta.engineKey === 'rb001') {
+        // Geometric guards only: tab chamfers must not cross, and the slit must stay inside its wing.
+        const threshold = {baseW:34.2, baseD:37.5, panelH:34.1}[id];
+        if (!input.value || !Number.isFinite(valueMm) || valueMm <= threshold) {
+          setDimensionInputMm(input, Number(input.dataset.valueMm));
+          window.alert('탭 또는 슬릿이 겹치는 치수입니다. 이전 값으로 복원합니다.');
+          return;
+        }
+      }
       if (selectedBoxMeta.engineKey === 'gable1' && (id === 'baseW' || id === 'baseD') && Number.isFinite(valueMm) && valueMm <= 120) {
         window.alert('Width와 Depth가 120mm 이하일 경우 손잡이 형태가 변형될 수 있습니다.\n121mm 이상 입력해 주세요.');
         valueMm = 121;
