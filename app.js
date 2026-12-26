@@ -880,6 +880,22 @@ function zoomAt(nextZoom) {
 // ============================================================
 // EXPORT SVG / DXF
 // ============================================================
+function RB001_exportHeader({meta, cfg}) {
+  const parts = RB001_reviewLayout(meta.variantKey).parts;
+  const lid = meta.variantKey === 'RB001-1';
+  const width = Math.max(...parts.map(p => p.x + p.dieline.width));
+  const height = Math.max(...parts.map(p => p.dieline.height));
+  return {
+    name: lid ? 'Lid' : parts.length === 1 ? 'Base' : 'Lid & Base',
+    dimensionBasis: lid ? 'Lid' : parts.length === 1 ? 'Base' : 'Base / combined layout',
+    ...(lid ? {dimensions: [Number(cfg.W)+3, Number(cfg.D)+3, 25].map(n=>Number(n.toFixed(3))).join(' x ')+' mm'} : {}),
+    dielineSize: {width, height}, bleedSize: {width:width+6, height:height+6}
+  };
+}
+for (const code of ['RB001','RB001-1','RB001-2']) {
+  window.PacVuExportHeader?.register(code, RB001_exportHeader);
+}
+
 function RB001_exportSVG() {
   const layout = RB001_reviewLayout(selectedBoxMeta.variantKey);
   const width = Math.max(...layout.parts.map(p => p.x + p.dieline.width)) + 8;
@@ -2317,7 +2333,9 @@ function bindAll() {
       : eng === 'tr003' ? getCfgTR003()
       : getCfg();
 
-    const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
+    const dim  = eng === 'rb001' && selectedBoxMeta.variantKey === 'RB001-1'
+      ? [Number(cfg.W)+3,Number(cfg.D)+3,25].map(n=>Number(n.toFixed(3))).join('x')
+      : `${cfg.W}x${cfg.D}x${cfg.H}`;
     const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.svg`;
     const rawSvgOut = buildExportSVG(cfg, eng);
     const svgOut = rawSvgOut && window.PacVuExportHeader
@@ -2361,7 +2379,9 @@ function bindAll() {
       : eng === 'tr003' ? getCfgTR003()
       : getCfg();
 
-    const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
+    const dim  = eng === 'rb001' && selectedBoxMeta.variantKey === 'RB001-1'
+      ? [Number(cfg.W)+3,Number(cfg.D)+3,25].map(n=>Number(n.toFixed(3))).join('x')
+      : `${cfg.W}x${cfg.D}x${cfg.H}`;
     const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.dxf`;
     const dxfOut = buildDXF(cfg, eng);
 
@@ -2402,7 +2422,9 @@ function bindAll() {
       : eng === 'tr003' ? getCfgTR003()
       : getCfg();
 
-    const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
+    const dim  = eng === 'rb001' && selectedBoxMeta.variantKey === 'RB001-1'
+      ? [Number(cfg.W)+3,Number(cfg.D)+3,25].map(n=>Number(n.toFixed(3))).join('x')
+      : `${cfg.W}x${cfg.D}x${cfg.H}`;
     const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.pdf`;
     const rawSvgOut = buildExportSVG(cfg, eng);
     const exportSvg = rawSvgOut && window.PacVuExportHeader
