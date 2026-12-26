@@ -880,7 +880,38 @@ function zoomAt(nextZoom) {
 // ============================================================
 // EXPORT SVG / DXF
 // ============================================================
+function RB001_exportSVG() {
+  const layout = RB001_reviewLayout(selectedBoxMeta.variantKey);
+  const width = Math.max(...layout.parts.map(p => p.x + p.dieline.width)) + 8;
+  const height = Math.max(...layout.parts.map(p => p.dieline.height)) + 8;
+  return RB001_renderSVG(layout, {showCut:true, showFolds:true, showBleed:true})
+    .replace('width="100%" height="100%"', 'width="'+width+'mm" height="'+height+'mm" viewBox="-4 -4 '+width+' '+height+'"')
+    .replace(T001_styleBlock(), T001_exportStyleBlock())
+    .replace(/<path class="cut-area"[^>]*>/g, '');
+}
+
+function RB001_exportDXF() {
+  const rows = PacVuDXFR12.createRows(['CUT','FOLD','BLEED']);
+  for (const part of RB001_reviewLayout(selectedBoxMeta.variantKey).parts) {
+    const line = (layer,x,y,u,v) => rows.push('0','LINE','8',layer,
+      '10',String(x+part.x),'20',String(-y-part.y),'11',String(u+part.x),'21',String(-v-part.y));
+    for (const [,x,y,u,v] of part.folds) line('FOLD',x,y,u,v);
+    for (const [layer,path] of [['CUT',part.cut.cutPath],['BLEED',part.bleedPath]]) {
+      for (const sub of path.match(/M[^M]+/g) || []) {
+        const points = T001_flattenPathD(sub);
+        if (/Z/i.test(sub) && points.length) points.push(points[0]);
+        for (let i=1;i<points.length;i++) {
+          const a=points[i-1], b=points[i];
+          if (a.x!==b.x || a.y!==b.y) line(layer,a.x,a.y,b.x,b.y);
+        }
+      }
+    }
+  }
+  return PacVuDXFR12.finish(rows);
+}
+
 function buildExportSVG(cfg, eng) {
+  if (eng === 'rb001') return RB001_exportSVG();
   if (eng === 'rrpbox' || eng === 'mailer-source-cut' || eng === 'shipping-source-cut') return getActiveSharedMailerEngine().buildExportSVG(cfg);
   if (eng === 'gable1') {
     return typeof window.GA001_buildExportSVG === 'function'
@@ -1020,6 +1051,7 @@ function buildExportSVG(cfg, eng) {
 }
 
 function buildDXF(cfg, eng) {
+  if (eng === 'rb001') return RB001_exportDXF();
   if (eng === 'rrpbox') return window.PacVuRP001.buildDXF(cfg);
   if (eng === 'shipping-source-cut') return window.PacVuR005.buildDXF(cfg);
   if (eng === 'gbox') return typeof M001_buildDXF === 'function' ? M001_buildDXF(cfg) : '';
@@ -2191,7 +2223,7 @@ function bindAll() {
   setupMobileViewerLayout();
   ensureDimensionUnitControl();
 
-  fetch('./data/boxLibrary.json?v=rb001')
+  fetch('./data/boxLibrary.json?v=rb001-export1')
     .then(r => r.json())
     .then(data => {
       BOX_LIBRARY = data;
@@ -2286,7 +2318,7 @@ function bindAll() {
       : getCfg();
 
     const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
-    const name = `PacVu_${eng}_${dim}mm.svg`;
+    const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.svg`;
     const rawSvgOut = buildExportSVG(cfg, eng);
     const svgOut = rawSvgOut && window.PacVuExportHeader
       ? window.PacVuExportHeader.wrapSVG(rawSvgOut, { cfg, meta: selectedBoxMeta, engineKey: eng })
@@ -2330,7 +2362,7 @@ function bindAll() {
       : getCfg();
 
     const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
-    const name = `PacVu_${eng}_${dim}mm.dxf`;
+    const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.dxf`;
     const dxfOut = buildDXF(cfg, eng);
 
     if (!dxfOut || !dxfOut.trim()) {
@@ -2371,7 +2403,7 @@ function bindAll() {
       : getCfg();
 
     const dim  = `${cfg.W}x${cfg.D}x${cfg.H}`;
-    const name = `PacVu_${eng}_${dim}mm.pdf`;
+    const name = `PacVu_${eng === 'rb001' ? selectedBoxMeta.variantKey : eng}_${dim}mm.pdf`;
     const rawSvgOut = buildExportSVG(cfg, eng);
     const exportSvg = rawSvgOut && window.PacVuExportHeader
       ? window.PacVuExportHeader.wrapSVG(rawSvgOut, { cfg, meta: selectedBoxMeta, engineKey: eng })
